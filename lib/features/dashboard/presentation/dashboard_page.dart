@@ -87,18 +87,22 @@ class DashboardPage extends StatelessWidget {
               _sectionTitle('Project Status Distribution'),
               const SizedBox(height: 12),
               _cardWrapper(
-                height: 320,
                 child: isWide
-                    ? const Row(
-                        children: [
-                          Expanded(child: _ProjectPieChart()),
-                          SizedBox(width: 24),
-                          _PieLegend(),
-                        ],
+                    ? const SizedBox(
+                        height: 260,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: _ProjectPieChart()),
+                            SizedBox(width: 24),
+                            SizedBox(width: 200, child: _PieLegend()),
+                          ],
+                        ),
                       )
                     : const Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          SizedBox(height: 240, child: _ProjectPieChart()),
+                          SizedBox(height: 220, child: _ProjectPieChart()),
                           SizedBox(height: 16),
                           _PieLegend(),
                         ],
@@ -257,7 +261,7 @@ class _ProjectPieChart extends StatelessWidget {
     return PieChart(
       PieChartData(
         sectionsSpace: 3,
-        centerSpaceRadius: 48,
+        centerSpaceRadius: 44,
         sections: _entries
             .map(
               (e) => PieChartSectionData(
@@ -265,11 +269,11 @@ class _ProjectPieChart extends StatelessWidget {
                 color: e.color,
                 title: '${e.value}',
                 titleStyle: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
-                radius: 72,
+                radius: 62,
               ),
             )
             .toList(),
@@ -286,31 +290,28 @@ class _PieLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const entries = _ProjectPieChart._entries;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 16,
+      runSpacing: 8,
       children: entries
           .map(
-            (e) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: e.color,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+            (e) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: e.color,
+                    borderRadius: BorderRadius.circular(3),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${e.label} (${e.value})',
-                    style: const TextStyle(fontSize: 13, color: Colors.black87),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${e.label} (${e.value})',
+                  style: const TextStyle(fontSize: 12, color: Colors.black87),
+                ),
+              ],
             ),
           )
           .toList(),

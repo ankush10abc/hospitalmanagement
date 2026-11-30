@@ -6,9 +6,9 @@ class PlanState {
     this.cityIdx = 0,
     this.hospitalType = 'multi',
     // SP params
-    this.beds = 100,
+    this.beds = 60,
     this.icu = 15,
-    this.apb = 500,
+    this.apb = 200,
     this.gest = 18,
     this.opdd = 300,
     this.surgd = 300,
@@ -29,7 +29,7 @@ class PlanState {
     this.sinfl = 7.5,
     this.dMed = 15,
     this.dNm = 15,
-    this.dVeh = 26,
+    this.dVeh = 25.89,
     this.dBld = 5,
     this.dFur = 10,
     this.r1 = 950,
@@ -39,7 +39,7 @@ class PlanState {
     this.sqtr = 250,
     this.trr = 48000,
     this.lift = 8,
-    this.lsr = 50,
+    this.lsr = 200,
     this.contp = 1,
     this.consp = 5,
     this.phin = 1500,
@@ -70,7 +70,7 @@ class PlanState {
     this.cont = 0.5,
     this.stf = 75,
     this.wfp = 10,
-    this.stk = 7.5,
+    this.stk = 10,
     List<double>? util,
     Map<String, bool>? sel,
     List<List<dynamic>>? opd,
@@ -89,8 +89,8 @@ class PlanState {
        sel =
            sel ??
            {
-             'mri': true,
-             'ct': true,
+             'mri': false,
+             'ct': false,
              'cath': false,
              'pet': false,
              'linac': false,
@@ -208,7 +208,12 @@ class PlanState {
     'room': room,
     'diag': diag,
     'otc': otc,
-    'staff': staff,
+    'staff': staff.map((row) {
+      final savedRow = List<dynamic>.from(row);
+      if (savedRow.length == 3) savedRow.add(0);
+      if (savedRow.length == 4) savedRow.add(96.0);
+      return savedRow;
+    }).toList(),
     'eq': eq,
     'ad': ad,
     'nm': nm,
@@ -227,7 +232,7 @@ class PlanState {
       if (value is! List) {
         return fallback.map((row) => List<dynamic>.from(row)).toList();
       }
-      return value
+      final parsed = value
           .whereType<List>()
           .map(
             (row) => row
@@ -235,6 +240,32 @@ class PlanState {
                 .toList(),
           )
           .toList();
+      if (key == 'staff') {
+        for (final row in parsed) {
+          if (row.length == 3) {
+            row
+              ..add(0)
+              ..add(100.0);
+          } else if (row.length == 4) {
+            row.add(100.0);
+          }
+        }
+      }
+      if (parsed.length < fallback.length) {
+        parsed.addAll(
+          fallback.skip(parsed.length).map((row) => List<dynamic>.from(row)),
+        );
+      }
+      if (key == 'opd') {
+        for (final row in parsed) {
+          if (row.isNotEmpty &&
+              row.first == 'Repeat visits (extra)' &&
+              row.length == 3) {
+            row.add(0.15);
+          }
+        }
+      }
+      return parsed;
     }
 
     final rawUtil = map['util'];

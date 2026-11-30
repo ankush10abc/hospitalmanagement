@@ -21,7 +21,10 @@ class M {
     // Staff
     st = s.staff.map((r) {
       final scalesWithBeds = r.length > 3 && _n(r[3]) == 1;
-      final q = scalesWithBeds ? (_n(r[1]) * sc).ceil().toDouble() : _n(r[1]);
+      final basisBeds = r.length > 4 && _n(r[4]) > 0 ? _n(r[4]) : 96.0;
+      final q = scalesWithBeds
+          ? (_n(r[1]) * b / basisBeds).ceil().toDouble()
+          : _n(r[1]);
       return [r[0], q, _n(r[2])];
     }).toList();
     staffN = _S(st, (r) => _n(r[1]));
@@ -45,7 +48,16 @@ class M {
     // Theoretical revenue
     th = {
       'Room': _S(s.room, (r) => b * _n(r[1]) * _n(r[2]) * s.bedd / 1e5),
-      'OPD': _S(s.opd, (r) => _n(r[1]) * sc * _n(r[2]) * s.opdd / 1e5),
+      'OPD': _S(
+        s.opd,
+        (r) =>
+            _n(r[1]) *
+            (r.length > 3 ? _n(r[3]) : 1) *
+            sc *
+            _n(r[2]) *
+            s.opdd /
+            1e5,
+      ),
       'Diag': _S(
         s.diag,
         (r) => act(r[0] as String)
@@ -115,7 +127,7 @@ class M {
     ldGov = ldByFAR > ldByGC ? 'FSI / FAR limit' : 'Ground coverage + height';
 
     land = s.landov > 0 ? s.landov : ldPlot * s.lrate / 1e5;
-    final lifts = (b / 50).ceil() + 1;
+    final lifts = max(1, (b / 50).ceil());
 
     final sqftPerTr = s.sqtr > 0 ? s.sqtr : 250;
     bl = [
@@ -145,12 +157,7 @@ class M {
         area * s.r4 * f / 1e5,
       ],
       ['Elevators ($lifts)', lifts.toDouble(), s.lift * 1e5, lifts * s.lift],
-      [
-        'Landscaping & site development',
-        max(0.0, ldPlot - ldFoot),
-        s.lsr,
-        max(0.0, ldPlot - ldFoot) * s.lsr / 1e5,
-      ],
+      ['Landscaping & site development', 1500.0, s.lsr, 1500 * s.lsr / 1e5],
       ['OT fit-out (laminar flow, panels, pendants)', otTot, 0.0, otFit],
     ];
     final sub = _S(bl, (r) => _n(r[3]));
@@ -232,11 +239,11 @@ class M {
         )
         .toList();
     eqAll = [...otE, ...cat, ...adv];
-    med = _S(eqAll, (r) => _n(r[4]));
+    med = _S(eqAll, (r) => _n(r[4])) * 1.2;
 
     // Non-medical
     nmRows = s.nm.map((r) => [r[0], _n(r[1]) + _n(r[2]) * b]).toList();
-    nmT = _S(nmRows, (r) => _n(r[1]));
+    nmT = _S(nmRows, (r) => _n(r[1])) * 1.2;
 
     // Vehicles
     veh = s.v1 * 12 + s.v2 * 28 + s.v3 * 1.25;
@@ -247,49 +254,61 @@ class M {
     fu = [
       [
         'ICU hi-lo beds',
-        (mix(0) + mix(1) + mix(2)).ceil().toDouble(),
+        mix(0) + mix(1) + mix(2),
         frR[0],
-        (mix(0) + mix(1) + mix(2)).ceil() * frR[0] / 1e5,
+        (mix(0) + mix(1) + mix(2)) * frR[0] / 1e5,
       ],
       [
         'Fowler beds',
-        (mix(3) + mix(4) + mix(5)).ceil().toDouble(),
+        mix(3) + mix(4) + mix(5),
         frR[1],
-        (mix(3) + mix(4) + mix(5)).ceil() * frR[1] / 1e5,
+        (mix(3) + mix(4) + mix(5)) * frR[1] / 1e5,
       ],
       [
         'Ward beds',
-        (mix(6) + mix(7) + mix(9)).ceil().toDouble(),
+        mix(6) + mix(7) + mix(9),
         frR[2],
-        (mix(6) + mix(7) + mix(9)).ceil() * frR[2] / 1e5,
+        (mix(6) + mix(7) + mix(9)) * frR[2] / 1e5,
       ],
+      ['Casualty beds', mix(8), frR[3], mix(8) * frR[3] / 1e5],
+      ['Dialysis chairs', mix(10), frR[4], mix(10) * frR[4] / 1e5],
       [
-        'Casualty beds',
-        mix(8).ceil().toDouble(),
-        frR[3],
-        mix(8).ceil() * frR[3] / 1e5,
+        'Overbed tables',
+        mix(0) + mix(1) + mix(2) + mix(3) + mix(4) + mix(5) + mix(8),
+        frR[5],
+        (mix(0) + mix(1) + mix(2) + mix(3) + mix(4) + mix(5) + mix(8)) *
+            frR[5] /
+            1e5,
       ],
-      [
-        'Dialysis chairs',
-        mix(10).ceil().toDouble(),
-        frR[4],
-        mix(10).ceil() * frR[4] / 1e5,
-      ],
-      ['Overbed tables', b, frR[5], b * frR[5] / 1e5],
       [
         'Relatives couches',
-        (b * 0.7).ceil().toDouble(),
+        mix(3) + mix(4) + mix(5) + mix(6) + mix(7),
         frR[6],
-        (b * 0.7).ceil() * frR[6] / 1e5,
+        (mix(3) + mix(4) + mix(5) + mix(6) + mix(7)) * frR[6] / 1e5,
       ],
+      ['Examination tables', 6.0, frR[7], 6 * frR[7] / 1e5],
+      ['Stretchers with O2 cylinder cage', 3.0, frR[8], 3 * frR[8] / 1e5],
+      ['Revolving stools', 12.0, frR[9], 12 * frR[9] / 1e5],
+      ['Bedside lockers', b, frR[10], b * frR[10] / 1e5],
+      ['Dressing trolleys', 4.0, frR[11], 4 * frR[11] / 1e5],
+      ['Instrument trolleys', 4.0, frR[12], 4 * frR[12] / 1e5],
+      ['Bedside screens', 2.0, frR[13], 2 * frR[13] / 1e5],
+      ['Soiled linen trolleys', 4.0, frR[14], 4 * frR[14] / 1e5],
+      ['Wheelchairs', 4.0, frR[15], 4 * frR[15] / 1e5],
       [
-        'Examination tables',
-        (6 * sc).ceil().toDouble(),
-        frR[7],
-        (6 * sc).ceil() * frR[7] / 1e5,
+        'Chairs',
+        mix(3) + mix(4) + mix(5) + 10,
+        frR[16],
+        (mix(3) + mix(4) + mix(5) + 10) * frR[16] / 1e5,
       ],
+      ['Reclining chairs', 0.0, frR[17], 0.0],
+      ['Cupboards', 10.0, frR[18], 10 * frR[18] / 1e5],
     ];
-    fBase = _S(fu, (r) => _n(r[3])) + _S(s.lump, (r) => _n(r[1]) * sc) + otFu;
+    // The source workbook sums E6:E9 for its furniture subtotal.
+    fBase =
+        _S(fu, (r) => _n(r[3])) +
+        _S(s.lump.skip(2).toList(), (r) => _n(r[1])) +
+        otFu;
     fGst = fBase * s.gst / 100;
     fCont = (fBase + fGst) * s.fcont / 100;
     furn = fBase + fGst + fCont;
@@ -305,12 +324,19 @@ class M {
     // Working capital
     stock = List.generate(
       10,
-      (y) => (C[y]['Ph']! + C[y]['Ot']! + C[y]['Dg']!) * s.stk / 100,
+      (y) =>
+          (C[y]['Opd']! +
+              C[y]['Ot']! +
+              C[y]['Dg']! +
+              C[y]['Oth']! +
+              C[y]['Bed']!) *
+          s.stk /
+          100,
     );
     WF = C.map((c) => c['T']! * s.wfp / 100).toList();
     WC = List.generate(10, (y) => WF[y] + stock[y]);
     bB = List.generate(10, (y) => max(0.0, WC[y] - WC[0]));
-    iW = bB.map((x) => x * iw).toList();
+    iW = WC.map((amount) => amount * iw).toList();
 
     // Totals
     total = land + bld + med + nmT + veh + furn + pre + WC[0];
@@ -361,7 +387,10 @@ class M {
     eb = List.generate(10, (y) => R[y]['T']! - C[y]['T']!);
     pbit = List.generate(10, (y) => eb[y] - dep[y]);
     pbt = List.generate(10, (y) => pbit[y] - iW[y] - iT[y]);
-    tx = pbt.map((v) => max(0.0, v) * s.tax / 100).toList();
+    tx = List.generate(
+      10,
+      (y) => y == 0 ? 0.0 : max(0.0, pbt[y]) * s.tax / 100,
+    );
     pat = List.generate(10, (y) => pbt[y] - tx[y]);
     cum = <double>[];
     for (int i = 0; i < 10; i++) cum.add((i > 0 ? cum[i - 1] : 0.0) + pat[i]);
@@ -406,28 +435,19 @@ class M {
     // IRR
     pc = List.generate(10, (y) => eb[y] - tx[y]);
     pIrr = _irr([-total, ...pc]);
-    eIrr = _irr([
-      -prom2,
-      ...List.generate(10, (y) => pat[y] + dep[y] - rp[y] - dS[y] + dB[y]),
-    ]);
+    eIrr = _irr([-prom2, ...List.generate(10, (y) => pbt[y] + dep[y])]);
 
-    // Payback
-    double cu = -total;
-    int? paybackYear;
-    for (int i = 0; i < 10; i++) {
-      cu += pc[i];
-      if (paybackYear == null && cu >= 0) paybackYear = i + 1;
-    }
-    pb = paybackYear;
+    // The workbook reports the first non-negative cash-flow position.
+    final paybackFlows = [-prom2, ...List.generate(9, (y) => pbt[y] + dep[y])];
+    final paybackPosition = paybackFlows.indexWhere((value) => value >= 0);
+    pb = paybackPosition < 0 ? null : paybackPosition + 1;
 
     // BEP
     vc = List.generate(10, (y) {
       final c = C[y];
-      return c['Ph']! +
-          c['Opd']! +
+      return c['Opd']! +
           c['Ot']! +
           c['Dg']! +
-          c['Oth']! +
           c['Bed']! +
           c['it']! +
           c['pr']! +
@@ -442,7 +462,6 @@ class M {
           c['tr']! +
           c['fd']! +
           c['ins']! +
-          c['mk']! +
           iT[y] +
           dep[y];
     });

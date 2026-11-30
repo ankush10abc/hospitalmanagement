@@ -118,7 +118,7 @@ class TabSetup extends ConsumerWidget {
           Wrap(spacing: 12, runSpacing: 12, children: [
             pf('Beds', 'beds', s.beds),
             pf('ICU beds', 'icu', s.icu),
-            pf('Built-up sq ft / bed', 'apb', s.apb),
+            pf('Carpet area sq ft / bed', 'apb', s.apb),
             pf('Gestation (months)', 'gest', s.gest),
             pf('OPD days / yr', 'opdd', s.opdd),
             pf('Surgery days / yr', 'surgd', s.surgd),

@@ -24,7 +24,7 @@ class TabStaffEquip extends ConsumerWidget {
 
           const SecHead('Staff & salary (per month)', apiDriven: true),
           EditTable(
-            headers: const ['Designation', 'Qty @100 beds', 'Salary ₹/month'],
+            headers: const ['Designation', 'Base qty', 'Salary ₹/month'],
             rows: s.staff.map((r) => [r[0], r[1], r[2]]).toList(),
             editCols: const {1, 2},
             onChanged: (r, c, v) => n.setCell('staff', r, c, v),

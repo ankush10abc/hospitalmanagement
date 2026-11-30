@@ -5,6 +5,7 @@ import '../data/plan_provider.dart';
 import '../domain/plan_engine.dart';
 import '../domain/plan_data.dart';
 import '../domain/plan_state.dart';
+import 'dpr_report_tab.dart';
 import 'plan_widgets.dart';
 import 'tabs/tab_pl.dart';
 import 'tabs/tab_project_cost.dart';
@@ -21,8 +22,7 @@ class CreateHospitalPlanPage extends ConsumerStatefulWidget {
       _CreateHospitalPlanPageState();
 }
 
-class _CreateHospitalPlanPageState
-    extends ConsumerState<CreateHospitalPlanPage>
+class _CreateHospitalPlanPageState extends ConsumerState<CreateHospitalPlanPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
@@ -60,16 +60,28 @@ class _CreateHospitalPlanPageState
     final dashboardMetrics = <(String, String)>[
       ('Total project cost', fCr(model.total)),
       ('Cost per bed', fCr(_safeDivide(model.total, state.beds))),
-      ('Cost per sq ft', '₹${fL(_safeDivide(model.total * 1e5, model.area), d: 0)}'),
+      (
+        'Cost per sq ft',
+        '₹${fL(_safeDivide(model.total * 1e5, model.area), d: 0)}',
+      ),
       ('Built-up area', '${fL(model.area, d: 0)} sq ft'),
-      ('Land required', '${fL(model.ldPlot, d: 0)} sq ft (${fL(model.ldPlot / 43560, d: 2)} ac)'),
+      (
+        'Land required',
+        '${fL(model.ldPlot, d: 0)} sq ft (${fL(model.ldPlot / 43560, d: 2)} ac)',
+      ),
       ('Floors required', '${model.ldFn} of ${model.ldFl} allowed'),
       ('Equipment share', fPct(_safeDivide(model.med, model.total))),
       ('Year 5 revenue', fCr(model.R[4]['T']!)),
-      ('Year 5 EBITDA margin', fPct(_safeDivide(model.eb[4], model.R[4]['T']!))),
+      (
+        'Year 5 EBITDA margin',
+        fPct(_safeDivide(model.eb[4], model.R[4]['T']!)),
+      ),
       ('Project IRR (10y)', fPct(model.pIrr)),
       ('Equity IRR (10y)', fPct(model.eIrr)),
-      ('Average DSCR', model.avgDs.isFinite ? model.avgDs.toStringAsFixed(2) : 'n/a'),
+      (
+        'Average DSCR',
+        model.avgDs.isFinite ? model.avgDs.toStringAsFixed(2) : 'n/a',
+      ),
       ('Payback', model.pb == null ? '>10 years' : 'Year ${model.pb}'),
       ('Year 5 BEP', fPct(model.bep[4])),
     ];
@@ -80,9 +92,15 @@ class _CreateHospitalPlanPageState
           'Removing ${eq[1]} could reduce project cost by about ${fCr(_num(eq[4]))} (${fL(_safeDivide(_num(eq[4]), model.total) * 100, d: 1)}%). Review the service mix before changing it.',
         ),
       if (model.pIrr.isFinite && model.pIrr < 0.12)
-        const TipBanner('Project IRR is below 12%. Review occupancy ramp-up, bed mix, tariffs, or capital costs.', warn: true),
+        const TipBanner(
+          'Project IRR is below 12%. Review occupancy ramp-up, bed mix, tariffs, or capital costs.',
+          warn: true,
+        ),
       if (model.avgDs.isFinite && model.avgDs < 1.5)
-        const TipBanner('Average DSCR is below 1.5. Consider the financing assumptions and debt capacity.', warn: true),
+        const TipBanner(
+          'Average DSCR is below 1.5. Consider the financing assumptions and debt capacity.',
+          warn: true,
+        ),
     ];
 
     return Scaffold(
@@ -109,7 +127,10 @@ class _CreateHospitalPlanPageState
                 unselectedLabelColor: const Color(0xFF5D7078),
                 indicatorColor: const Color(0xFF0B7A75),
                 indicatorWeight: 2.5,
-                labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                labelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
                 unselectedLabelStyle: const TextStyle(fontSize: 13),
                 tabs: _tabs.map((t) => Tab(text: t)).toList(),
               ),
@@ -127,7 +148,7 @@ class _CreateHospitalPlanPageState
             _LoanWorkingCapitalTab(model: model, state: state),
             _DepreciationBalanceSheetTab(model: model),
             _RatiosTab(model: model, state: state),
-            _DprTab(state: state, model: model),
+            DprReportTab(state: state, model: model),
           ],
         ),
       ),
@@ -137,7 +158,11 @@ class _CreateHospitalPlanPageState
 
 // ── Page header (teal banner) ─────────────────────────────────────────────────
 class _PageHeader extends StatelessWidget {
-  const _PageHeader({required this.state, required this.syncStatus, required this.ref});
+  const _PageHeader({
+    required this.state,
+    required this.syncStatus,
+    required this.ref,
+  });
   final PlanState state;
   final PlanSyncStatus syncStatus;
   final WidgetRef ref;
@@ -158,7 +183,11 @@ class _PageHeader extends StatelessWidget {
                   SizedBox(width: 8),
                   Text(
                     'HospiPlan',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: Colors.white),
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
                 ],
               ),
@@ -177,7 +206,11 @@ class _PageHeader extends StatelessWidget {
               Chip(
                 backgroundColor: const Color(0xFF0D9488),
                 side: BorderSide.none,
-                avatar: const Icon(Icons.bed_outlined, size: 15, color: Colors.white),
+                avatar: const Icon(
+                  Icons.bed_outlined,
+                  size: 15,
+                  color: Colors.white,
+                ),
                 label: Text(
                   '${state.beds.toStringAsFixed(0)} beds · ${state.cityName}',
                   style: const TextStyle(fontSize: 12, color: Colors.white),
@@ -192,7 +225,10 @@ class _PageHeader extends StatelessWidget {
                   children: [title, const SizedBox(height: 12), actions],
                 )
               : Row(
-                  children: [Expanded(child: title), actions],
+                  children: [
+                    Expanded(child: title),
+                    actions,
+                  ],
                 );
         },
       ),
@@ -226,7 +262,9 @@ class _SaveButton extends StatelessWidget {
               } catch (_) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Could not save. Check connection.')),
+                    const SnackBar(
+                      content: Text('Could not save. Check connection.'),
+                    ),
                   );
                 }
               }
@@ -263,7 +301,11 @@ class _DashboardSection extends StatelessWidget {
         children: [
           const Text(
             'Dashboard (₹ lakh unless stated)',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF17262B)),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF17262B),
+            ),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -273,7 +315,7 @@ class _DashboardSection extends StatelessWidget {
                 .map((m) => KpiCard(label: m.$1, value: m.$2))
                 .toList(),
           ),
-          if (tips.isNotEmpty) ...[  
+          if (tips.isNotEmpty) ...[
             const SizedBox(height: 8),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
@@ -283,7 +325,11 @@ class _DashboardSection extends StatelessWidget {
               childrenPadding: EdgeInsets.zero,
               title: Text(
                 'Planning insights (${tips.length})',
-                style: const TextStyle(fontSize: 13, color: Color(0xFF0B7A75), fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF0B7A75),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               children: tips,
             ),
@@ -308,12 +354,15 @@ class _TabHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   double get maxExtent => tabBar.preferredSize.height;
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      Material(
-        color: Colors.white,
-        elevation: overlapsContent ? 2 : 0,
-        child: tabBar,
-      );
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => Material(
+    color: Colors.white,
+    elevation: overlapsContent ? 2 : 0,
+    child: tabBar,
+  );
   @override
   bool shouldRebuild(covariant _TabHeaderDelegate old) => old.tabBar != tabBar;
 }
@@ -782,49 +831,6 @@ class _SensitivityMatrix extends StatelessWidget {
   }
 }
 
-class _DprTab extends StatelessWidget {
-  const _DprTab({required this.state, required this.model});
-  final PlanState state;
-  final M model;
-  @override
-  Widget build(BuildContext context) => _PlanScroll(
-    children: [
-      const Text(
-        'Auto-generated DPR draft',
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-      ),
-      const SecHead('1. Executive summary'),
-      Text(
-        '${state.projectName} is a proposed ${state.beds.toStringAsFixed(0)} bed ${PD.hospitalTypes.firstWhere((type) => type[0] == state.hospitalType)[1]} hospital in ${state.cityName}, with ${fL(model.area, d: 0)} sq ft built-up area and ${state.icu.toStringAsFixed(0)} ICU beds. Total project cost is ${fCr(model.total)}, including promoter contribution of ${fCr(model.prom2)} and term debt of ${fCr(model.debt)}.',
-      ),
-      const SecHead('2. Site and facility'),
-      Text(
-        'The model estimates ${fL(model.ldPlot, d: 0)} sq ft of land (${fL(model.ldPlot / 43560, d: 2)} acres), with ${model.ldFn} floors and ${model.ldGov.toLowerCase()} as the governing constraint.',
-      ),
-      const SecHead('3. Revenue and operating outlook'),
-      Text(
-        'Revenue is modeled from room, OPD, diagnostics, OT, pharmacy and other income. Year 1 revenue is ${fCr(model.R[0]['T']!)} and Year 10 revenue is ${fCr(model.R[9]['T']!)}. Year 5 EBITDA margin is ${fPct(model.eb[4] / model.R[4]['T']!)}.',
-      ),
-      const SecHead('4. Project cost and financial viability'),
-      Text(
-        'Project IRR is ${fPct(model.pIrr)}, equity IRR is ${fPct(model.eIrr)}, average DSCR is ${model.avgDs.isFinite ? model.avgDs.toStringAsFixed(2) : 'n/a'}, and payback is ${model.pb == null ? 'beyond 10 years' : 'Year ${model.pb}'}.',
-      ),
-      const SecHead('5. Manpower and facility operations'),
-      Text(
-        'The model includes ${model.staffN.toStringAsFixed(0)} full-strength staff at an annual salary cost of ${fCr(model.staffAnn)}. The facility plan includes ${model.otTot.toStringAsFixed(0)} operating theatres and ${state.icu.toStringAsFixed(0)} ICU beds. Revenue utilization starts at ${fL(state.util.first, d: 0)}% in Year 1 and reaches ${fL(state.util.last, d: 0)}% in Year 10.',
-      ),
-      const SecHead('6. Planning assumptions and selected services'),
-      Text(
-        'The plan uses ${state.fsi} FSI, ${fL(state.gc, d: 0)}% ground coverage, and ${fL(state.hgt, d: 0)} m maximum height. Selected advanced services: ${_selectedServices(state)}.',
-      ),
-      const SecHead('7. Key risks and validation'),
-      const Text(
-        'Validate occupancy, tariffs, payer mix, staffing, local land norms, equipment quotes and construction rates with local market data and qualified finance professionals before using this draft for lending decisions.',
-      ),
-    ],
-  );
-}
-
 const _years = [
   'Yr 1',
   'Yr 2',
@@ -859,21 +865,6 @@ List<String> _scenarioRow(String label, M model) => [
 double _num(dynamic value) => value is num ? value.toDouble() : 0;
 double _safeDivide(double numerator, double denominator) =>
     denominator == 0 ? double.nan : numerator / denominator;
-String _selectedServices(PlanState state) {
-  const labels = {
-    'mri': 'MRI',
-    'ct': 'CT',
-    'cath': 'Cath Lab',
-    'pet': 'PET CT',
-    'linac': 'LINAC',
-  };
-  final selected = state.sel.entries
-      .where((entry) => entry.value && labels.containsKey(entry.key))
-      .map((entry) => labels[entry.key]!)
-      .toList();
-  return selected.isEmpty ? 'none' : selected.join(', ');
-}
-
 List<String> _row(String label, List<double> values, {String suffix = ''}) => [
   label,
   ...values.map((v) => v.isFinite ? '${fL(v)}$suffix' : 'n/a'),
@@ -886,8 +877,6 @@ class _PlanScroll extends StatelessWidget {
   Widget build(BuildContext context) => SingleChildScrollView(
     physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
-    child: PlanCard(
-      children: [...children, const SizedBox(height: 8)],
-    ),
+    child: PlanCard(children: [...children, const SizedBox(height: 8)]),
   );
 }

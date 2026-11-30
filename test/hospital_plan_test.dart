@@ -9,9 +9,13 @@ import 'package:hospitalmanagement/features/hospital_plan/presentation/create_ho
 void main() {
   group('hospital plan calculations', () {
     test('defaults produce complete ten-year financial projections', () {
-      final model = M(PlanState());
+      final state = PlanState();
+      final model = M(state);
 
-      expect(model.area, 50000);
+      expect(state.beds, 60);
+      expect(state.apb, 200);
+      expect(state.util, [24, 34, 45, 50, 55, 60, 65, 70, 75, 80]);
+      expect(model.area, 12000);
       expect(model.R, hasLength(10));
       expect(model.C, hasLength(10));
       expect(model.ds, hasLength(10));
@@ -19,6 +23,32 @@ void main() {
       expect(model.total, greaterThan(0));
       expect(model.WC.first, greaterThan(0));
       expect(model.Q, isNotEmpty);
+      expect(model.tx.first, 0);
+      expect(model.th['OPD'], closeTo(137.43, 1e-8));
+      expect(model.med, closeTo(225.936, 1e-8));
+      expect(model.nmT, closeTo(25.908, 1e-8));
+      expect(model.veh, closeTo(13.25, 1e-8));
+      expect(model.furn, closeTo(48.96567648, 1e-8));
+    });
+
+    test('working capital, staffing, and tax follow workbook formulas', () {
+      final model = M(PlanState());
+      final consumables =
+          model.C[0]['Opd']! +
+          model.C[0]['Ot']! +
+          model.C[0]['Dg']! +
+          model.C[0]['Oth']! +
+          model.C[0]['Bed']!;
+
+      expect(model.stock[0], closeTo(consumables * 0.10, 1e-8));
+      expect(model.WF[0], closeTo(model.C[0]['T']! * 0.10, 1e-8));
+      expect(model.iW[0], closeTo(model.WC[0] * 0.12, 1e-8));
+      expect(model.iW[1], closeTo(model.WC[1] * 0.12, 1e-8));
+      expect(M(PlanState(beds: 96)).staffAnn, closeTo(254.28, 1e-8));
+      expect(
+        model.tx[1],
+        closeTo(model.pbt[1].clamp(0, double.infinity) * 0.3, 1e-8),
+      );
     });
 
     test(
@@ -71,47 +101,82 @@ void main() {
       expect(model.staffAnn, 6);
     });
 
-    test(
-      'loan schedule and break-even costs reconcile to annual projections',
-      () {
-        final model = M(PlanState());
+    test('saved staff retain their original bed-scaling basis', () {
+      final legacy = PlanState.fromMap({
+        'beds': 100,
+        'staff': [
+          ['Legacy nurse', 62, 12000, 1],
+        ],
+      });
+      final current = PlanState.fromMap(PlanState().toMap());
 
-        expect(model.prom2 + model.debt, closeTo(model.total, 1e-8));
-        expect(model.Q, hasLength(40));
-        expect(
-          model.Q.take(4).every((quarter) => M.valueOf(quarter[3]) == 0),
-          isTrue,
-        );
-        expect(
-          model.Q
-              .skip(4)
-              .fold(0.0, (sum, quarter) => sum + M.valueOf(quarter[3])),
-          closeTo(model.debt, 1e-8),
-        );
-        expect(M.valueOf(model.Q.last[4]), closeTo(0, 1e-8));
+      expect(M(legacy).st.first[1], 62);
+      expect(legacy.staff.first[4], 100);
+      expect(current.staff.first[4], 96);
+      expect(M(PlanState(beds: 96)).st[9][1], 62);
+    });
 
-        for (var year = 0; year < 10; year++) {
+    test('legacy saved equipment and furniture rows remain calculable', () {
+      final defaults = PlanState();
+      final legacy = PlanState.fromMap({
+        'eq': defaults.eq.take(26).toList(),
+        'fr': defaults.fr.take(8).toList(),
+        'nm': defaults.nm.take(7).toList(),
+      });
+
+      expect(M(legacy).med.isFinite, isTrue);
+      expect(M(legacy).furn.isFinite, isTrue);
+      expect(M(legacy).nmT.isFinite, isTrue);
+    });
+
+    test('loan schedule and break-even costs match workbook formulas', () {
+      final model = M(PlanState());
+
+      expect(model.prom2 + model.debt, closeTo(model.total, 1e-8));
+      expect(model.Q, hasLength(40));
+      expect(
+        model.Q.take(4).every((quarter) => M.valueOf(quarter[3]) == 0),
+        isTrue,
+      );
+      expect(
+        model.Q
+            .skip(4)
+            .fold(0.0, (sum, quarter) => sum + M.valueOf(quarter[3])),
+        closeTo(model.debt, 1e-8),
+      );
+      expect(M.valueOf(model.Q.last[4]), closeTo(0, 1e-8));
+
+      for (var year = 0; year < 10; year++) {
+        final expectedVariableCosts =
+            model.C[year]['Opd']! +
+            model.C[year]['Ot']! +
+            model.C[year]['Dg']! +
+            model.C[year]['Bed']! +
+            model.C[year]['it']! +
+            model.C[year]['pr']! +
+            model.C[year]['cont']! +
+            model.iW[year];
+        final expectedFixedCosts =
+            model.C[year]['Staff']! +
+            model.C[year]['pwr']! +
+            model.C[year]['rm']! +
+            model.C[year]['tr']! +
+            model.C[year]['fd']! +
+            model.C[year]['ins']! +
+            model.iT[year] +
+            model.dep[year];
+
+        expect(model.vc[year], closeTo(expectedVariableCosts, 1e-6));
+        expect(model.fc[year], closeTo(expectedFixedCosts, 1e-6));
+        if (model.ct[year] > 0) {
           expect(
-            model.vc[year] + model.fc[year],
-            closeTo(
-              model.C[year]['T']! +
-                  model.iW[year] +
-                  model.iT[year] +
-                  model.dep[year],
-              1e-6,
-            ),
-            reason: 'Cost classification in year $year',
+            model.bep[year],
+            closeTo(model.fc[year] / model.ct[year], 1e-10),
+            reason: 'Break-even in year $year',
           );
-          if (model.ct[year] > 0) {
-            expect(
-              model.bep[year],
-              closeTo(model.fc[year] / model.ct[year], 1e-10),
-              reason: 'Break-even in year $year',
-            );
-          }
         }
-      },
-    );
+      }
+    });
 
     test('bed count and utilization changes recalculate areas and revenue', () {
       final container = ProviderContainer();
@@ -121,7 +186,7 @@ void main() {
 
       notifier.setParam('beds', 200);
       final larger = container.read(planResultProvider);
-      expect(larger.area, 100000);
+      expect(larger.area, 40000);
       expect(larger.total, greaterThan(initial.total));
 
       final revenueAtCurrentUtilization = larger.R[0]['T']!;

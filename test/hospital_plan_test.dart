@@ -21,6 +21,98 @@ void main() {
       expect(model.Q, isNotEmpty);
     });
 
+    test(
+      'average DSCR is weighted by debt service and balance sheet balances',
+      () {
+        final model = M(PlanState());
+        final available = List.generate(
+          10,
+          (year) =>
+              model.pat[year] +
+              model.dep[year] +
+              model.iT[year] +
+              model.iW[year],
+        ).reduce((sum, value) => sum + value);
+        final debtService = List.generate(
+          10,
+          (year) => model.iT[year] + model.rp[year] + model.iW[year],
+        ).reduce((sum, value) => sum + value);
+        final arithmeticAverage =
+            model.ds
+                .where((value) => value.isFinite)
+                .reduce((sum, value) => sum + value) /
+            model.ds.where((value) => value.isFinite).length;
+
+        expect(model.avgDs, closeTo(available / debtService, 1e-10));
+        expect(model.avgDs, isNot(closeTo(arithmeticAverage, 1e-6)));
+
+        for (var year = 0; year < 10; year++) {
+          final liabilities =
+              model.prom2 + model.cum[year] + model.cl[year] + model.bB[year];
+          expect(
+            model.ta[year],
+            closeTo(liabilities, 1e-6),
+            reason: 'Year $year',
+          );
+        }
+      },
+    );
+
+    test('legacy staff rows without a bed-scaling flag still calculate', () {
+      final model = M(
+        PlanState(
+          staff: [
+            ['Legacy role', 1.0, 50000.0],
+          ],
+        ),
+      );
+
+      expect(model.staffN, 1);
+      expect(model.staffAnn, 6);
+    });
+
+    test(
+      'loan schedule and break-even costs reconcile to annual projections',
+      () {
+        final model = M(PlanState());
+
+        expect(model.prom2 + model.debt, closeTo(model.total, 1e-8));
+        expect(model.Q, hasLength(40));
+        expect(
+          model.Q.take(4).every((quarter) => M.valueOf(quarter[3]) == 0),
+          isTrue,
+        );
+        expect(
+          model.Q
+              .skip(4)
+              .fold(0.0, (sum, quarter) => sum + M.valueOf(quarter[3])),
+          closeTo(model.debt, 1e-8),
+        );
+        expect(M.valueOf(model.Q.last[4]), closeTo(0, 1e-8));
+
+        for (var year = 0; year < 10; year++) {
+          expect(
+            model.vc[year] + model.fc[year],
+            closeTo(
+              model.C[year]['T']! +
+                  model.iW[year] +
+                  model.iT[year] +
+                  model.dep[year],
+              1e-6,
+            ),
+            reason: 'Cost classification in year $year',
+          );
+          if (model.ct[year] > 0) {
+            expect(
+              model.bep[year],
+              closeTo(model.fc[year] / model.ct[year], 1e-10),
+              reason: 'Break-even in year $year',
+            );
+          }
+        }
+      },
+    );
+
     test('bed count and utilization changes recalculate areas and revenue', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);

@@ -20,7 +20,8 @@ class M {
 
     // Staff
     st = s.staff.map((r) {
-      final q = _n(r[3]) == 1 ? (_n(r[1]) * sc).ceil().toDouble() : _n(r[1]);
+      final scalesWithBeds = r.length > 3 && _n(r[3]) == 1;
+      final q = scalesWithBeds ? (_n(r[1]) * sc).ceil().toDouble() : _n(r[1]);
       return [r[0], q, _n(r[2])];
     }).toList();
     staffN = _S(st, (r) => _n(r[1]));
@@ -390,9 +391,16 @@ class M {
       final d = iT[y] + rp[y] + iW[y];
       return d > 0 ? (pat[y] + dep[y] + iT[y] + iW[y]) / d : double.nan;
     });
-    final dsv = ds.where((v) => v.isFinite).toList();
-    avgDs = dsv.isNotEmpty
-        ? dsv.fold(0.0, (a, v) => a + v) / dsv.length
+    final totalAvailable = List.generate(
+      10,
+      (y) => pat[y] + dep[y] + iT[y] + iW[y],
+    ).fold(0.0, (sum, value) => sum + value);
+    final totalDebtService = List.generate(
+      10,
+      (y) => iT[y] + rp[y] + iW[y],
+    ).fold(0.0, (sum, value) => sum + value);
+    avgDs = totalDebtService > 0
+        ? totalAvailable / totalDebtService
         : double.nan;
 
     // IRR

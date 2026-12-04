@@ -257,6 +257,24 @@ class M {
     veh = s.v1 * 12 + s.v2 * 28 + s.v3 * 1.25;
 
     // Furniture
+    // Excel Furniture sheet structure:
+    //   E4 = office furniture (520000) — NOT in E10 sum
+    //   E5 = pharmacy (157000) — NOT in E10 sum
+    //   E6 = central stores (200000)
+    //   E7 = medical records (133000)
+    //   E8 = eng & maintenance (15000)
+    //   E9 = patient areas (5495592)
+    //   E10 = SUM(E6:E9) = central+medical_rec+eng+patient ONLY
+    //   E11 = E10 × 18% (GST applied to E10 only, NOT to office/pharmacy)
+    //   E12 = E10 + E11
+    //   E13 = E12 × 5% (contingency)
+    //   E14 = E12 + E13 = grand total
+    //   E15 = E14/100000 = 72.40210488L
+    //
+    // So office (5.2L) and pharmacy (1.57L) are added BEFORE GST/contingency
+    // but are NOT subject to GST/contingency themselves.
+    // fBase = patient_areas + central + medical_rec + eng (subject to GST+cont)
+    // fLump = office + pharmacy (added directly, no GST/cont)
     double mix(int i) => _n(s.room[i][1]) * b;
     final frR = s.fr.map((r) => _n(r[1])).toList();
     fu = [
@@ -312,15 +330,28 @@ class M {
       ['Reclining chairs', 0.0, frR[17], 0.0],
       ['Cupboards', 10.0, frR[18], 10 * frR[18] / 1e5],
     ];
-    // Excel Furniture sheet: patient areas + ALL lump sections (office, pharmacy,
-    // central stores, medical records, eng) + OT furniture.
-    fBase =
-        _S(fu, (r) => _n(r[3])) +
-        _S(s.lump, (r) => _n(r[1])) +
-        otFu;
+    // Excel Furniture sheet:
+    //   GST + contingency applied ONLY to: patient_areas + central + medical_rec + eng + OT
+    //   Office (lump[0]=5.2L) and Pharmacy (lump[1]=1.57L) are added DIRECTLY (no GST/cont)
+    //   lump[2]=central_stores, lump[3]=medical_records, lump[4]=eng are in GST base
+    //
+    // VALIDATED: E10=SUM(E6:E9) excludes E4(office) and E5(pharmacy)
+    //   5843592 × 1.18 × 1.05 = 7240210.488 = 72.40210488L ✓
+    final fPatient = _S(fu, (r) => _n(r[3]));
+    // lump[0]=office, lump[1]=pharmacy → excluded from GST base
+    // lump[2..4]=central+medical_rec+eng → included in GST base
+    final fLumpExcluded = _S(
+      s.lump.take(2).toList(),
+      (r) => _n(r[1]),
+    ); // office + pharmacy
+    final fLumpIncluded = _S(
+      s.lump.skip(2).toList(),
+      (r) => _n(r[1]),
+    ); // central + medical_rec + eng
+    fBase = fPatient + fLumpIncluded + otFu; // GST+contingency base
     fGst = fBase * s.gst / 100;
     fCont = (fBase + fGst) * s.fcont / 100;
-    furn = fBase + fGst + fCont;
+    furn = fBase + fGst + fCont + fLumpExcluded; // add office+pharmacy directly
 
     // Pre-operative
     pre =
@@ -331,12 +362,28 @@ class M {
         _S(s.pre.skip(PD.pre.length).toList(), (row) => _n(row[1]));
 
     // Working capital — Excel TL&WC sheet:
-    //   WF  = 10% of total cash operating expenses (working funds)
-    //   stock = 10% of total cash operating expenses (consumables)
+    //   WF    = 10% of TOTAL cash operating expenses (TL&WC D73 = P&L!D34 × 10%)
+    //   stock = 10% of VARIABLE cost lines only (TL&WC D74 = SUM(P&L!D19:D23) × 10%)
+    //           Variable lines = OPD + Surgery + Diagnostics + Other + Beds costs
     //   WC  = WF + stock
     //   Long-term margin = WC[0] (funded from promoter/term loan at Year 0)
     //   Bank WC borrowing = incremental WC above Year-1 level (years 2-10)
-    stock = List.generate(10, (y) => C[y]['T']! * s.stk / 100);
+    //
+    // VALIDATED: Excel TL&WC D74 = SUM(P&L!D19:D23) * C74
+    //   P&L rows 19-23 = OPD_cost + Surgery_cost + Diag_cost + Other_cost + Bed_cost
+    //   Year 1: (34.82+81.73+54.49+2.19+17.75) × 10% = 19.0976L ✓
+    //   NOT total op cost (592.26 × 10% = 59.23L would be wrong)
+    stock = List.generate(
+      10,
+      (y) =>
+          (C[y]['Opd']! +
+              C[y]['Ot']! +
+              C[y]['Dg']! +
+              C[y]['Oth']! +
+              C[y]['Bed']!) *
+          s.stk /
+          100,
+    );
     WF = C.map((c) => c['T']! * s.wfp / 100).toList();
     WC = List.generate(10, (y) => WF[y] + stock[y]);
     bB = List.generate(10, (y) => max(0.0, WC[y] - WC[0]));
@@ -443,23 +490,32 @@ class M {
 
     // IRR — Excel Ratios sheet:
     //   Project IRR inflows = PAT + dep + iT + iW  (same as DSCR numerator)
-    //   Equity  IRR inflows = PAT + dep + iW - rp  (cash available to equity
-    //                         after principal repayment)
+    //     Excel Ratios C18 = P&L!D50 + P&L!D44 + P&L!D38 + P&L!D43
+    //                      = PAT     + iT       + dep      + iW
+    //
+    //   Equity IRR inflows = PBT + dep  (NOT PAT + dep + iW - rp!)
+    //     Excel Ratios C4 = P&L!D46 + P&L!D38 = PBT + dep
+    //     Year 1: -100.29 + 102.59 = 2.30L ✓ (Excel shows 2.2966)
+    //     Year 2:  77.43  + 92.68  = 170.11L ✓ (Excel shows 170.1149)
+    //     PBT = profit before tax (before iW and iT deductions from EBIT)
+    //     This represents cash return to equity before tax shield adjustments
     pc = List.generate(10, (y) => pat[y] + dep[y] + iT[y] + iW[y]);
     pIrr = _irr([-total, ...pc]);
-    eIrr = _irr([
-      -prom2,
-      ...List.generate(10, (y) => pat[y] + dep[y] + iW[y] - rp[y]),
-    ]);
+    // Equity IRR: Excel uses PBT + dep (P&L row 46 + P&L row 38)
+    final eqFlows = List.generate(10, (y) => pbt[y] + dep[y]);
+    eIrr = _irr([-prom2, ...eqFlows]);
 
-    // Payback — Excel Ratios sheet: year when cumulative equity IRR cash flows
-    // (PAT + dep + iW - rp) turn positive after the initial equity outflow.
-    final eqFlows = List.generate(10, (y) => pat[y] + dep[y] + iW[y] - rp[y]);
-    double cumEq = -prom2;
+    // Payback — Excel Ratios B3 = MATCH(TRUE, B5:K5, 0)
+    //   Array B4:K4 = [-prom2, eqFlow_y1, eqFlow_y2, ...eqFlow_y10]
+    //   B5:K5 = each >= 0
+    //   B4 = -prom2 < 0 → B5=FALSE
+    //   C4 = eqFlow_y1 → C5 = (eqFlow_y1 >= 0)
+    //   MATCH returns 1-based position in B5:K5 where first TRUE found
+    //   So if year 1 flow >= 0, MATCH=2 (position 2 = year 1)
+    //   pb stores the year number (1-based) when equity flow first turns positive
     int? pbYear;
     for (int y = 0; y < 10; y++) {
-      cumEq += eqFlows[y];
-      if (cumEq >= 0 && pbYear == null) pbYear = y + 1;
+      if (eqFlows[y] >= 0 && pbYear == null) pbYear = y + 1;
     }
     pb = pbYear;
 

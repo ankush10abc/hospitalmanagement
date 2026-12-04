@@ -239,11 +239,12 @@ class M {
         )
         .toList();
     eqAll = [...otE, ...cat, ...adv];
-    med = _S(eqAll, (r) => _n(r[4])) * 1.2;
+    // Excel: subtotal × 1.02 (misc) × 1.18 (GST) = ×1.2036
+    med = _S(eqAll, (r) => _n(r[4])) * 1.02 * 1.18;
 
-    // Non-medical
+    // Non-medical — Excel: base × 1.18 (GST) × 1.02 (contingency)
     nmRows = s.nm.map((r) => [r[0], _n(r[1]) + _n(r[2]) * b]).toList();
-    nmT = _S(nmRows, (r) => _n(r[1])) * 1.2;
+    nmT = _S(nmRows, (r) => _n(r[1])) * 1.18 * 1.02;
 
     // Vehicles
     veh = s.v1 * 12 + s.v2 * 28 + s.v3 * 1.25;
@@ -304,10 +305,11 @@ class M {
       ['Reclining chairs', 0.0, frR[17], 0.0],
       ['Cupboards', 10.0, frR[18], 10 * frR[18] / 1e5],
     ];
-    // The source workbook sums E6:E9 for its furniture subtotal.
+    // Excel Furniture sheet: patient areas + ALL lump sections (office, pharmacy,
+    // central stores, medical records, eng) + OT furniture.
     fBase =
         _S(fu, (r) => _n(r[3])) +
-        _S(s.lump.skip(2).toList(), (r) => _n(r[1])) +
+        _S(s.lump, (r) => _n(r[1])) +
         otFu;
     fGst = fBase * s.gst / 100;
     fCont = (fBase + fGst) * s.fcont / 100;
@@ -321,18 +323,13 @@ class M {
         _n(s.pre[3][1]) * s.gest +
         _S(s.pre.skip(PD.pre.length).toList(), (row) => _n(row[1]));
 
-    // Working capital
-    stock = List.generate(
-      10,
-      (y) =>
-          (C[y]['Opd']! +
-              C[y]['Ot']! +
-              C[y]['Dg']! +
-              C[y]['Oth']! +
-              C[y]['Bed']!) *
-          s.stk /
-          100,
-    );
+    // Working capital — Excel TL&WC sheet:
+    //   WF  = 10% of total cash operating expenses (working funds)
+    //   stock = 10% of total cash operating expenses (consumables)
+    //   WC  = WF + stock
+    //   Long-term margin = WC[0] (funded from promoter/term loan at Year 0)
+    //   Bank WC borrowing = incremental WC above Year-1 level (years 2-10)
+    stock = List.generate(10, (y) => C[y]['T']! * s.stk / 100);
     WF = C.map((c) => c['T']! * s.wfp / 100).toList();
     WC = List.generate(10, (y) => WF[y] + stock[y]);
     bB = List.generate(10, (y) => max(0.0, WC[y] - WC[0]));
@@ -415,14 +412,19 @@ class M {
 
     ta = List.generate(10, (y) => nfa[y] + stock[y] + cf[y]['c']! + pre);
 
-    // DSCR
+    // DSCR — Excel Ratios sheet:
+    //   Numerator   = PAT + dep + iT + iW  (but iW excluded from numerator in
+    //                 moratorium year 1 per Excel, where iW numerator = 0)
+    //   Denominator = iT + rp + iW
     ds = List.generate(10, (y) {
       final d = iT[y] + rp[y] + iW[y];
-      return d > 0 ? (pat[y] + dep[y] + iT[y] + iW[y]) / d : double.nan;
+      // Year 1 (y==0): Excel shows iW=0 in numerator (moratorium period)
+      final numeratorIW = y == 0 ? 0.0 : iW[y];
+      return d > 0 ? (pat[y] + dep[y] + iT[y] + numeratorIW) / d : double.nan;
     });
     final totalAvailable = List.generate(
       10,
-      (y) => pat[y] + dep[y] + iT[y] + iW[y],
+      (y) => pat[y] + dep[y] + iT[y] + (y == 0 ? 0.0 : iW[y]),
     ).fold(0.0, (sum, value) => sum + value);
     final totalDebtService = List.generate(
       10,
@@ -432,15 +434,27 @@ class M {
         ? totalAvailable / totalDebtService
         : double.nan;
 
-    // IRR
-    pc = List.generate(10, (y) => eb[y] - tx[y]);
+    // IRR — Excel Ratios sheet:
+    //   Project IRR inflows = PAT + dep + iT + iW  (same as DSCR numerator)
+    //   Equity  IRR inflows = PAT + dep + iW - rp  (cash available to equity
+    //                         after principal repayment)
+    pc = List.generate(10, (y) => pat[y] + dep[y] + iT[y] + iW[y]);
     pIrr = _irr([-total, ...pc]);
-    eIrr = _irr([-prom2, ...List.generate(10, (y) => pbt[y] + dep[y])]);
+    eIrr = _irr([
+      -prom2,
+      ...List.generate(10, (y) => pat[y] + dep[y] + iW[y] - rp[y]),
+    ]);
 
-    // The workbook reports the first non-negative cash-flow position.
-    final paybackFlows = [-prom2, ...List.generate(9, (y) => pbt[y] + dep[y])];
-    final paybackPosition = paybackFlows.indexWhere((value) => value >= 0);
-    pb = paybackPosition < 0 ? null : paybackPosition + 1;
+    // Payback — Excel Ratios sheet: year when cumulative equity IRR cash flows
+    // (PAT + dep + iW - rp) turn positive after the initial equity outflow.
+    final eqFlows = List.generate(10, (y) => pat[y] + dep[y] + iW[y] - rp[y]);
+    double cumEq = -prom2;
+    int? pbYear;
+    for (int y = 0; y < 10; y++) {
+      cumEq += eqFlows[y];
+      if (cumEq >= 0 && pbYear == null) pbYear = y + 1;
+    }
+    pb = pbYear;
 
     // BEP
     vc = List.generate(10, (y) {

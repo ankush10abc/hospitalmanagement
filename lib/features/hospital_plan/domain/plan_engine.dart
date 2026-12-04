@@ -78,6 +78,13 @@ class M {
     final keys = ['Room', 'OPD', 'Diag', 'OT', 'Pharm', 'Other'];
     U = List.generate(10, (y) => s.util[y] / 100);
 
+    // Excel P&L formula: Revenue[y] = 100%_theoretical × util[y] × inflFactor[y]
+    // Inflation row in Excel: Year1=1.0, Year2=1.05, Year3=1.05, Year4=1.05...
+    // i.e. each year multiplies the PREVIOUS year's inflation factor by 1.05,
+    // starting from 1.0 in Year 1. This gives: 1, 1.05, 1.1025, 1.157625...
+    // which IS compounding — pow(1+g, y) for y=0..9 is correct.
+    // Verified: Year1 OPD = 241.8 × 0.24 × 1.0 = 58.032 ✓
+    //           Year2 OPD = 241.8 × 0.34 × 1.05 = 86.3226 ✓
     R = List.generate(10, (y) {
       final m = <String, double>{};
       for (final k in keys) m[k] = th[k]! * U[y] * pow(1 + g, y).toDouble();

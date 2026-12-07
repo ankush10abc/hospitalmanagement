@@ -49,7 +49,7 @@ class TabProjectCost extends ConsumerWidget {
           headers: const ['Parameter', 'Value'],
           rows: [
             ['Built-up area', '${fL(m.area, d: 0)} sq ft'],
-            ['FSI / coverage / height', '${s.fsi} / ${fL(s.gc, d: 0)}% / ${s.hgt} m'],
+            ['Permissible + premium = total FSI / coverage / height', '${fL(s.fsi, d: 2)} + ${fL(s.premiumFsi, d: 2)} = ${fL(s.totalFsi, d: 2)} / ${fL(s.gc, d: 0)}% / ${s.hgt} m'],
             ['Floors permitted', '${m.ldFl}'],
             ['Land needed – coverage & height', '${fL(m.ldByGC, d: 0)} sq ft'],
             ['Land needed – FSI limit', '${fL(m.ldByFAR, d: 0)} sq ft'],
@@ -57,6 +57,21 @@ class TabProjectCost extends ConsumerWidget {
             ['Floors used / footprint', '${m.ldFn} / ${fL(m.ldFoot, d: 0)} sq ft'],
           ],
           totals: ['Land required', '${fL(m.ldPlot, d: 0)} sq ft · ${fL(m.ldPlot / 43560, d: 2)} acres'],
+        ),
+
+        const SecHead('Bed distribution and planning area'),
+        FinTable(
+          headers: const ['Department / bed category', 'Beds / capacity', 'Planning area (sq ft)'],
+          rows: [
+            ['Census beds', fL(s.beds * s.bor / 100, d: 1), fL(s.beds * s.bor / 100 * s.apb, d: 0)],
+            ['GDCR census beds (${fL(s.gdcrShare, d: 0)}% of census)', fL(s.beds * s.bor / 100 * s.gdcrShare / 100, d: 1), fL(s.beds * s.bor / 100 * s.gdcrShare / 100 * s.apb, d: 0)],
+            for (final room in s.room)
+              ['${room[0]} (non-GDCR census mix)', fL(s.beds * s.bor / 100 * (1 - s.gdcrShare / 100) * _n(room[1]), d: 1), fL(s.beds * s.bor / 100 * (1 - s.gdcrShare / 100) * _n(room[1]) * s.apb, d: 0)],
+            ['Day care beds (42% of non-census beds)', fL(s.beds * (1 - s.bor / 100) * .42, d: 1), fL(s.beds * (1 - s.bor / 100) * .42 * s.apb, d: 0)],
+            ['Emergency, recovery & delivery beds (58% of non-census)', fL(s.beds * (1 - s.bor / 100) * .58, d: 1), fL(s.beds * (1 - s.bor / 100) * .58 * s.apb, d: 0)],
+            ['Average annual IP admissions (using ALOS)', fL(m.ipAdmissions, d: 0), '—'],
+          ],
+          totals: ['Total facility planning area', fL(s.beds, d: 0), '${fL(m.area, d: 0)} sq ft'],
         ),
 
         const SecHead('Land & building development'),

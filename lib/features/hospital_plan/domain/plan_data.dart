@@ -17,17 +17,13 @@ class PD {
 
   // Room: [category, bed share, rate ₹/day]
   static const room = [
-    ['ICU', 0.14, 4500.0],
-    ['SICU', 0.06, 4500.0],
-    ['NICU', 0.04, 4500.0],
-    ['Deluxe Room', 0.03, 3800.0],
-    ['Single Room', 0.10, 2500.0],
-    ['Twin Sharing', 0.12, 1800.0],
-    ['General Ward', 0.20, 800.0],
-    ['Ayushman / Scheme', 0.20, 400.0],
-    ['Emergency', 0.03, 2000.0],
-    ['Day Care', 0.06, 700.0],
-    ['Dialysis', 0.02, 1200.0],
+    ['ICU', 0.23, 4500.0],
+    ['HDU', 0.04, 3500.0],
+    ['NICU', 0.03, 4500.0],
+    ['General Ward', 0.21, 800.0],
+    ['Twin Sharing', 0.28, 1800.0],
+    ['Single Room', 0.19, 2500.0],
+    ['VIP / Suite', 0.02, 3800.0],
   ];
 
   // Diag: [test, opd share, ipd share, rate ipd ₹, rate opd ₹]
@@ -231,13 +227,13 @@ class PD {
 
   // Ad: [item, ₹ lakh]
   static const ad = [
-    ['MRI 1.5T', 600.0],
+    ['MRI 1.5T', 1050.0],
     ['MRI 3T', 1100.0],
     ['CT 32 slice', 200.0],
     ['CT 128 slice', 500.0],
-    ['Cath Lab', 800.0],
-    ['PET CT', 1200.0],
-    ['LINAC', 2800.0],
+    ['Cath Lab', 500.0],
+    ['PET-CT + SPECT', 1275.0],
+    ['LINAC', 1600.0],
   ];
 
   // NM: [item, fixed ₹ lakh, per bed ₹ lakh]
@@ -316,7 +312,7 @@ class PD {
   // City norms: [fsi, gc%, maxH, landRate]
   static const cityNorms = [
     [1.8, 50.0, 45.0, 8000.0],
-    [1.8, 50.0, 45.0, 7000.0],
+    [4.0, 50.0, 45.0, 12000.0],
     [1.8, 50.0, 45.0, 5000.0],
     [1.5, 40.0, 40.0, 9000.0],
     [2.0, 50.0, 50.0, 10000.0],
@@ -326,29 +322,57 @@ class PD {
   ];
 
   static const hospitalTypes = [
-    ['multi', 'Multi Specialty'],
+    ['multi', 'Multi-Speciality'],
     ['single', 'Single Specialty'],
-    ['super', 'Super Specialty'],
+    ['super', 'Super-Speciality'],
     ['onco', 'Oncology'],
     ['cardiac', 'Cardiac'],
     ['ortho', 'Orthopedic'],
-    ['wc', 'Women & Child'],
+    ['wc', 'C&GO / Women & Child'],
     ['ivf', 'IVF'],
-    ['diag', 'Diagnostic Center'],
-    ['day', 'Day Care Center'],
+    ['diag', 'Diagnostic Centre'],
+    ['day', 'Day Care'],
   ];
 
+  // Type-specific clinical service catalogue. Imaging modalities remain
+  // separately selectable because they directly drive equipment CAPEX.
+  static const serviceGroups = <String, List<String>>{
+    'multi': ['General Medicine', 'Cardiology', 'Orthopaedics', 'Neurology', 'Oncology', 'General Surgery', 'Obstetrics & Gynaecology', 'Paediatrics', 'Urology', 'Gastroenterology', 'Emergency', 'ICU', 'OPD', 'IPD', 'Diagnostics', 'OT', 'Day Care'],
+    'single': ['Core speciality OPD', 'Core speciality IPD', 'Diagnostics', 'Emergency', 'ICU', 'Speciality OT', 'Day Care'],
+    'super': ['Cardiology', 'CVTS', 'Medical Oncology', 'Surgical Oncology', 'Neurology', 'Neurosurgery', 'Gastroenterology', 'Orthopaedics', 'Transplant', 'Emergency', 'ICU', 'OPD', 'IPD', 'Diagnostics', 'OT', 'Day Care'],
+    'onco': ['Medical Oncology', 'Surgical Oncology', 'Radiation Oncology', 'Nuclear Medicine', 'Oncology OPD', 'Oncology IPD', 'Chemotherapy Day Care', 'Emergency', 'ICU', 'Diagnostics', 'OT'],
+    'cardiac': ['Cardiology OPD', 'Cardiac diagnostics', 'Cath Lab', 'CVTS', 'Cardiac OT', 'Cardiac ICU', 'Emergency', 'IPD', 'Cardiac Day Care'],
+    'ortho': ['Orthopaedics OPD', 'Orthopaedic IPD', 'Trauma & Emergency', 'Imaging', 'Rehabilitation', 'Orthopaedic OT', 'Day Care'],
+    'wc': ['Obstetrics OPD', 'Gynaecology OPD', 'Antenatal care', 'Labour & Delivery', 'Neonatal care', 'Paediatrics', 'Fertility services', 'Women & Child IPD', 'Emergency', 'OT', 'Diagnostics'],
+    'ivf': ['Fertility assessment', 'IVF / ICSI', 'Andrology', 'Embryology laboratory', 'Day Care', 'Ultrasound', 'Pharmacy'],
+    'diag': ['Pathology', 'Biochemistry', 'Microbiology', 'Radiology', 'CT', 'MRI', 'Ultrasound', 'X-ray', 'Mammography', 'Cardiac diagnostics', 'Sample collection'],
+    'day': ['Speciality OPD', 'Minor procedures', 'Day surgery', 'Infusion / chemotherapy', 'Dialysis', 'Diagnostics', 'Pharmacy', 'Recovery'],
+  };
+
+  static const serviceEquipment = <String, List<String>>{
+    'multi': ['OT & anaesthesia systems', 'ICU ventilators and bedside monitors', 'Digital X-ray, ultrasound and laboratory analysers', 'Emergency resuscitation equipment'],
+    'single': ['Speciality-specific procedure and surgical systems', 'Monitoring and resuscitation equipment', 'Core diagnostic equipment'],
+    'super': ['Advanced modular OT systems', 'Critical-care ventilators and monitoring', 'Advanced imaging and interventional systems', 'Speciality surgical systems'],
+    'onco': ['Linear accelerator (if selected)', 'PET-CT (if selected)', 'CT simulator and radiotherapy planning', 'Chemotherapy infusion systems'],
+    'cardiac': ['Cath Lab (if selected)', 'Echo, ECG and stress-test systems', 'Heart-lung machine and cardiac OT systems', 'Cardiac ICU monitoring'],
+    'ortho': ['C-arm imaging', 'Orthopaedic power tools', 'Arthroscopy system', 'Rehabilitation equipment'],
+    'wc': ['Foetal monitors', 'Neonatal warmers and incubators', 'Labour room and C-section OT systems', 'Ultrasound'],
+    'ivf': ['Embryology workstations', 'ICSI micromanipulator', 'Incubators and cryopreservation system', 'Ultrasound'],
+    'diag': ['MRI / CT (if selected)', 'Digital X-ray and ultrasound', 'Laboratory analysers', 'PACS and image processing'],
+    'day': ['Procedure and recovery monitors', 'Infusion pumps', 'Portable imaging and diagnostics', 'Day surgery instruments'],
+  };
+
   static const utilDefaults = [
-    24.0,
-    34.0,
-    45.0,
-    50.0,
-    55.0,
-    60.0,
-    65.0,
-    70.0,
-    75.0,
-    80.0,
+    24.807304130769225,
+    48.17943190112307,
+    58.04631118011173,
+    68.05732315234554,
+    73.63302046305507,
+    77.94973080898615,
+    80.33395703001979,
+    81.39056024822988,
+    81.06864247085113,
+    80.81606460136095,
   ];
 
   /// Returns the reason a service is unavailable, or null when it is allowed.
@@ -360,21 +384,21 @@ class PD {
   }) {
     switch (key) {
       case 'mri':
-        return beds >= 50 && !['ivf', 'day'].contains(hospitalType)
+        return beds >= 50 && ['multi', 'single', 'super', 'onco', 'cardiac', 'ortho', 'diag'].contains(hospitalType)
             ? null
             : 'Needs 50+ beds and a diagnostic-capable type';
       case 'ct':
-        return beds >= 30 && hospitalType != 'ivf' ? null : 'Needs 30+ beds';
+        return ['multi', 'single', 'super', 'onco', 'cardiac', 'ortho', 'diag'].contains(hospitalType) && beds >= 30 ? null : 'Requires a diagnostic-capable type and 30+ beds';
       case 'cath':
         return ['cardiac', 'multi', 'super'].contains(hospitalType) &&
                 beds >= 50
             ? null
             : 'Only cardiac/multi/super with 50+ beds';
       case 'pet':
-        return beds >= 200 &&
+        return beds >= 100 &&
                 ['multi', 'super', 'onco', 'diag'].contains(hospitalType)
             ? null
-            : 'Only 200+ bed multi/super/oncology';
+            : 'Workbook base case: 100+ bed multi/super/oncology/diagnostic';
       case 'linac':
         return ['onco', 'super'].contains(hospitalType) ||
                 (hospitalType == 'multi' && beds >= 200)

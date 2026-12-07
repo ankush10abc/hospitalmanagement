@@ -130,11 +130,15 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
         ],
         [
           'Land override',
-          state.landov > 0
+          state.landov < 0
+              ? 'Excluded (base workbook is without land)'
+              : state.landov > 0
               ? amount(state.landov)
               : 'Not set; calculated from land norms',
         ],
-        ['FSI / FAR', number(state.fsi)],
+        ['Permissible FSI / FAR', number(state.fsi)],
+        ['Premium FSI / FAR', number(state.premiumFsi)],
+        ['Total FSI / FAR', number(state.totalFsi)],
         ['Ground coverage', percent(state.gc)],
         ['Maximum building height', '${number(state.hgt)} m'],
         ['Floor-to-floor height', '${number(state.fh)} m'],

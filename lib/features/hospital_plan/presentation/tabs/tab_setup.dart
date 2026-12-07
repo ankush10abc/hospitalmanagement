@@ -110,8 +110,11 @@ class TabSetup extends ConsumerWidget {
           ),
 
           // ── Advanced services ──────────────────────────────────────────
-          const SecHead('Services & advanced equipment'),
+          const SecHead('Services'),
           _ServicesWidget(),
+          const SizedBox(height: 12),
+          const SecHead('Advanced equipment'),
+          _AdvancedEquipmentWidget(),
 
           // ── Project & area ─────────────────────────────────────────────
           const SecHead('Project & area'),
@@ -119,21 +122,34 @@ class TabSetup extends ConsumerWidget {
             pf('Beds', 'beds', s.beds),
             pf('ICU beds', 'icu', s.icu),
             pf('Carpet area sq ft / bed', 'apb', s.apb),
+          ]),
+
+          const SecHead('Assumptions and financial inputs'),
+          Wrap(spacing: 12, runSpacing: 12, children: [
             pf('Gestation (months)', 'gest', s.gest),
-            pf('OPD days / yr', 'opdd', s.opdd),
-            pf('Surgery days / yr', 'surgd', s.surgd),
-            pf('Bed days / yr', 'bedd', s.bedd),
+            pf('OPD days / year', 'opdd', s.opdd),
+            pf('Surgery days / year', 'surgd', s.surgd),
+            pf('IP / bed days / year', 'bedd', s.bedd),
+            pf('Average length of stay (days)', 'alos', s.alos),
+            pf('Census bed share %', 'bor', s.bor),
+            pf('GDCR share of census beds %', 'gdcrShare', s.gdcrShare),
+            pf('GDCR tariff as % of regular tariff', 'gdcrRate', s.gdcrRate),
           ]),
 
           // ── Land norms ─────────────────────────────────────────────────
           const SecHead('Land norms (auto-load per city, editable)'),
           Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('FSI / FAR', 'fsi', s.fsi),
+            pf('Permissible FSI / FAR', 'fsi', s.fsi),
+            pf('Premium FSI / FAR', 'premiumFsi', s.premiumFsi),
+            InputDecorator(
+              decoration: inputDecoration.copyWith(labelText: 'Total FSI / FAR'),
+              child: Text('${fL(s.totalFsi, d: 2)} = ${fL(s.fsi, d: 2)} + ${fL(s.premiumFsi, d: 2)}', style: const TextStyle(fontSize: 13)),
+            ),
             pf('Ground coverage %', 'gc', s.gc),
             pf('Max height (m)', 'hgt', s.hgt),
             pf('Floor-to-floor (m)', 'fh', s.fh),
             pf('Land rate ₹/sq ft', 'lrate', s.lrate),
-            pf('Land override ₹ lakh (0=auto)', 'landov', s.landov),
+            pf('Land override ₹ lakh (0=auto, -1=exclude)', 'landov', s.landov),
           ]),
 
           // ── Finance & tax ──────────────────────────────────────────────
@@ -262,16 +278,28 @@ class _ServicesWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(planProvider);
+    final services = PD.serviceGroups[s.hospitalType] ?? const <String>[];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Clinical service profile · ${PD.hospitalTypes.firstWhere((t) => t[0] == s.hospitalType)[1]}', style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078))),
+      Wrap(spacing: 6, runSpacing: 2, children: services.map((service) => Chip(label: Text(service, style: const TextStyle(fontSize: 11)))).toList()),
+    ]);
+  }
+}
+
+class _AdvancedEquipmentWidget extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(planProvider);
     final n = ref.read(planProvider.notifier);
+    final equipment = PD.serviceEquipment[s.hospitalType] ?? const <String>[];
     const svcs = [
-      ['mri', 'MRI'],
-      ['ct', 'CT Scan'],
-      ['cath', 'Cath Lab (Cardiology)'],
-      ['pet', 'PET CT'],
-      ['linac', 'LINAC (Oncology)'],
+      ['mri', 'MRI'], ['ct', 'CT Scan'], ['cath', 'Cath Lab'],
+      ['pet', 'PET-CT'], ['linac', 'LINAC'],
     ];
-    return Column(
-      children: svcs.map((sv) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 6, runSpacing: 2, children: equipment.map((item) => Chip(label: Text(item, style: const TextStyle(fontSize: 11)))).toList()),
+      const Divider(height: 12),
+      ...svcs.map((sv) {
         final k = sv[0];
         final label = sv[1];
         final r = PD.serviceRestriction(k, hospitalType: s.hospitalType, beds: s.beds);
@@ -292,7 +320,7 @@ class _ServicesWidget extends ConsumerWidget {
             ),
           ),
         );
-      }).toList(),
-    );
+      }),
+    ]);
   }
 }

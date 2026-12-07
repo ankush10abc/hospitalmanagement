@@ -47,7 +47,7 @@ class M {
 
     // Theoretical revenue
     th = {
-      'Room': _S(s.room, (r) => b * _n(r[1]) * _n(r[2]) * s.bedd / 1e5),
+      'Room': _S(s.room, (r) => b * s.bor / 100 * (1 - s.gdcrShare / 100 + s.gdcrShare / 100 * s.gdcrRate / 100) * _n(r[1]) * _n(r[2]) * s.bedd / 1e5),
       'OPD': _S(
         s.opd,
         (r) =>
@@ -122,7 +122,8 @@ class M {
 
     // Land & building
     area = b * s.apb;
-    final fsi2 = s.fsi > 0 ? s.fsi : 1.0;
+    ipAdmissions = s.alos > 0 ? b * s.bor / 100 * s.bedd / s.alos : 0;
+    final fsi2 = s.totalFsi > 0 ? s.totalFsi : 1.0;
     final gc2 = (s.gc > 0 ? s.gc : 50) / 100;
     final fl2 = max(1, (s.hgt / (s.fh > 0 ? s.fh : 3.6)).floor());
     ldByGC = area / (fl2 * gc2);
@@ -133,7 +134,7 @@ class M {
     ldFl = fl2;
     ldGov = ldByFAR > ldByGC ? 'FSI / FAR limit' : 'Ground coverage + height';
 
-    land = s.landov > 0 ? s.landov : ldPlot * s.lrate / 1e5;
+    land = s.landov < 0 ? 0 : s.landov > 0 ? s.landov : ldPlot * s.lrate / 1e5;
     final lifts = max(1, (b / 50).ceil());
 
     final sqftPerTr = s.sqtr > 0 ? s.sqtr : 250;
@@ -198,10 +199,10 @@ class M {
     if (serviceSelected('ct'))
       adv.add([
         'Imaging / oncology',
-        b >= 150 ? s.ad[3][0] : s.ad[2][0],
+        b >= 100 ? s.ad[3][0] : s.ad[2][0],
         1.0,
-        b >= 150 ? _n(s.ad[3][1]) : _n(s.ad[2][1]),
-        b >= 150 ? _n(s.ad[3][1]) : _n(s.ad[2][1]),
+        b >= 100 ? _n(s.ad[3][1]) : _n(s.ad[2][1]),
+        b >= 100 ? _n(s.ad[3][1]) : _n(s.ad[2][1]),
       ]);
     if (serviceSelected('cath'))
       adv.add([
@@ -551,6 +552,7 @@ class M {
   }
 
   late final double area,
+      ipAdmissions,
       land,
       bld,
       med,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hospitalmanagement/features/hospital_plan/data/plan_provider.dart';
+import 'package:hospitalmanagement/features/hospital_plan/domain/hospital_type_equipment.dart';
 import 'package:hospitalmanagement/features/hospital_plan/domain/plan_data.dart';
 import 'package:hospitalmanagement/features/hospital_plan/domain/plan_engine.dart';
 import 'package:hospitalmanagement/features/hospital_plan/domain/plan_state.dart';
@@ -368,6 +369,43 @@ void main() {
       expect(restored.specialty, 'gastro');
     });
 
+    test(
+      'equipment recommendations follow the selected type and specialty',
+      () {
+        final cardiac = equipmentRecommendationsForType('cardiac');
+        final neuro = equipmentRecommendationsForType(
+          'single',
+          specialty: 'neuro',
+        );
+        final orthopaedic = equipmentRecommendationsForType(
+          'single',
+          specialty: 'orthopaedic',
+        );
+        final ivf = equipmentRecommendationsForType('ivf');
+
+        expect(
+          cardiac.map((item) => item.name),
+          contains('EP Recording & 3D Mapping System'),
+        );
+        expect(
+          neuro.map((item) => item.name),
+          contains('DSA (Biplane Cath Lab)'),
+        );
+        expect(
+          orthopaedic.map((item) => item.name),
+          contains('Orthopaedic Power Tools'),
+        );
+        expect(
+          orthopaedic.map((item) => item.name),
+          isNot(contains('DSA (Biplane Cath Lab)')),
+        );
+        expect(
+          ivf.map((item) => item.name),
+          contains('IVF Lab (ICSI Workstation, Incubators, Cryo)'),
+        );
+      },
+    );
+
     test('ICU bed inputs stay synchronized with census-bed distribution', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -589,6 +627,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Neuro-intervention'), findsOneWidget);
+    final equipmentSearch = find.byKey(
+      const ValueKey('equipment-search-field'),
+    );
+    await tester.ensureVisible(equipmentSearch);
+    await tester.enterText(equipmentSearch, 'DSA');
+    await tester.pumpAndSettle();
+    expect(find.text('DSA (Biplane Cath Lab)'), findsOneWidget);
 
     final surgeryAssumptions = tester.getTopLeft(
       find.text('Surgery volume and tariff assumptions'),

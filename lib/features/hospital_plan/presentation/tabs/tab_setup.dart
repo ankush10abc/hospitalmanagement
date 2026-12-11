@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/plan_provider.dart';
+import '../../domain/hospital_type_equipment.dart';
 import '../../domain/plan_data.dart';
 import '../../domain/plan_engine.dart';
 import '../plan_widgets.dart';
@@ -558,11 +559,22 @@ class _AdvancedEquipmentWidgetState
           item.toLowerCase().contains(query) ||
           entry.value[0].toString().toLowerCase().contains(query);
     });
+    final recommendations =
+        equipmentRecommendationsForType(
+          s.hospitalType,
+          specialty: s.specialty,
+        ).where((item) {
+          return query.isEmpty ||
+              item.name.toLowerCase().contains(query) ||
+              (item.specification?.toLowerCase().contains(query) ?? false) ||
+              (item.license?.toLowerCase().contains(query) ?? false);
+        }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
+          key: const ValueKey('equipment-search-field'),
           decoration: const InputDecoration(
             isDense: true,
             prefixIcon: Icon(Icons.search),
@@ -649,6 +661,49 @@ class _AdvancedEquipmentWidgetState
             ),
           );
         }),
+        const Divider(height: 16),
+        const Text(
+          'Type-specific equipment recommendations',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            'Required and optional items are from the hospital-type catalogue. '
+            'CAPEX includes only items with rates in the priced equipment schedule above.',
+            style: TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+          ),
+        ),
+        if (recommendations.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('No equipment recommendations match this search.'),
+          ),
+        ...recommendations
+            .take(40)
+            .map(
+              (item) => ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(item.name, style: const TextStyle(fontSize: 12)),
+                subtitle: Text(
+                  [
+                    item.required ? 'Required' : 'Optional',
+                    if (item.specification != null) item.specification!,
+                    if (item.license != null) '${item.license} registration',
+                  ].join(' · '),
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ),
+            ),
+        if (recommendations.length > 40)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              'Showing 40 of ${recommendations.length}; refine the search to narrow results.',
+              style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+            ),
+          ),
       ],
     );
   }

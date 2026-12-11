@@ -6,7 +6,7 @@ import 'plan_state.dart';
 
 class M {
   M(PlanState s) {
-    final b = s.beds, icu = s.icu, f = s.cityIndex, sc = b / 100;
+    final b = s.beds, icu = s.icu, sc = b / 100;
     final ir = s.irc / 100,
         iw = s.irw / 100,
         g = s.infl / 100,
@@ -16,7 +16,6 @@ class M {
     final OT = s.ott;
     otTot = _S(OT, (o) => _n(o[1]));
     final otFu = _S(OT, (o) => _n(o[1]) * _n(o[3]));
-    final otFit = _S(OT, (o) => _n(o[1]) * _n(o[4])) * f;
 
     // Staff
     st = s.staff.map((r) {
@@ -47,7 +46,18 @@ class M {
 
     // Theoretical revenue
     th = {
-      'Room': _S(s.room, (r) => b * s.bor / 100 * (1 - s.gdcrShare / 100 + s.gdcrShare / 100 * s.gdcrRate / 100) * _n(r[1]) * _n(r[2]) * s.bedd / 1e5),
+      'Room': _S(
+        s.room,
+        (r) =>
+            b *
+            s.bor /
+            100 *
+            (1 - s.gdcrShare / 100 + s.gdcrShare / 100 * s.gdcrRate / 100) *
+            _n(r[1]) *
+            _n(r[2]) *
+            s.bedd /
+            1e5,
+      ),
       'OPD': _S(
         s.opd,
         (r) =>
@@ -87,7 +97,9 @@ class M {
     //           Year2 OPD = 241.8 × 0.34 × 1.05 = 86.3226 ✓
     R = List.generate(10, (y) {
       final m = <String, double>{};
-      for (final k in keys) m[k] = th[k]! * U[y] * pow(1 + g, y).toDouble();
+      for (final k in keys) {
+        m[k] = th[k]! * U[y] * pow(1 + g, y).toDouble();
+      }
       m['T'] = keys.fold(0.0, (a, k) => a + m[k]!);
       return m;
     });
@@ -120,61 +132,52 @@ class M {
       return c;
     });
 
-    // Land & building
-    area = b * s.apb;
+    // The workbook counts a half-sized basement in construction BUA, while FSI
+    // and site planning use superstructure BUA only.
+    final superstructureArea = b * s.apb;
+    area = superstructureArea * 1.5;
     ipAdmissions = s.alos > 0 ? b * s.bor / 100 * s.bedd / s.alos : 0;
     final fsi2 = s.totalFsi > 0 ? s.totalFsi : 1.0;
     final gc2 = (s.gc > 0 ? s.gc : 50) / 100;
     final fl2 = max(1, (s.hgt / (s.fh > 0 ? s.fh : 3.6)).floor());
-    ldByGC = area / (fl2 * gc2);
-    ldByFAR = area / fsi2;
+    ldByGC = superstructureArea / (fl2 * gc2);
+    ldByFAR = superstructureArea / fsi2;
     ldPlot = max(ldByGC, ldByFAR);
-    ldFn = max(1, ldPlot > 0 ? (area / (ldPlot * gc2)).ceil() : 1);
-    ldFoot = area / ldFn;
+    ldFn = max(
+      1,
+      ldPlot > 0 ? (superstructureArea / (ldPlot * gc2)).ceil() : 1,
+    );
+    ldFoot = superstructureArea / ldFn;
     ldFl = fl2;
     ldGov = ldByFAR > ldByGC ? 'FSI / FAR limit' : 'Ground coverage + height';
 
-    land = s.landov < 0 ? 0 : s.landov > 0 ? s.landov : ldPlot * s.lrate / 1e5;
-    final lifts = max(1, (b / 50).ceil());
-
-    final sqftPerTr = s.sqtr > 0 ? s.sqtr : 250;
-    bl = [
-      [
-        'RCC works incl. masonry & waterproofing',
-        area,
-        s.r1,
-        area * s.r1 * f / 1e5,
-      ],
-      ['Interiors, façade & other civil', area, s.r2, area * s.r2 * f / 1e5],
-      [
-        'Electrical (substation, DG, cabling, ELV)',
-        area,
-        s.r3,
-        area * s.r3 * f / 1e5,
-      ],
-      [
-        'HVAC (${(area / sqftPerTr).toStringAsFixed(0)} TR)',
-        area / sqftPerTr,
-        s.trr,
-        area / sqftPerTr * s.trr * f / 1e5,
-      ],
-      [
-        'Plumbing & firefighting (WTP, STP, pumps)',
-        area,
-        s.r4,
-        area * s.r4 * f / 1e5,
-      ],
-      ['Elevators ($lifts)', lifts.toDouble(), s.lift * 1e5, lifts * s.lift],
-      ['Landscaping & site development', 1500.0, s.lsr, 1500 * s.lsr / 1e5],
-      ['OT fit-out (laminar flow, panels, pendants)', otTot, 0.0, otFit],
-    ];
-    final sub = _S(bl, (r) => _n(r[3]));
-    bCont = sub * s.contp / 100;
-    bCons = sub * s.consp / 100;
-    bld = sub + bCont + bCons;
+    land = s.landov < 0
+        ? 0
+        : s.landov > 0
+        ? s.landov
+        : ldPlot * s.lrate / 1e5;
+    final constructionIndex = s.cityIndex / 0.95;
+    bl = PD.workbookConstructionRates.map((row) {
+      final rate = _n(row[1]) * constructionIndex;
+      return [row[0], area, rate, area * rate / 1e5];
+    }).toList();
+    final constructionBase = _S(bl, (row) => _n(row[3]));
+    final constructionContingency =
+        constructionBase * PD.workbookConstructionContingency;
+    final escalatedConstruction =
+        (constructionBase + constructionContingency) *
+        PD.workbookConstructionEscalation;
+    final preTaxConstruction =
+        constructionBase + constructionContingency + escalatedConstruction;
+    bCont =
+        constructionContingency +
+        escalatedConstruction +
+        preTaxConstruction *
+            (PD.workbookConstructionLabourCess + PD.workbookConstructionGst);
 
     // Equipment
-    final cat = s.eq.map((r) {
+    final catalog = PD.equipmentForType(s.hospitalType, s.eq);
+    final cat = catalog.map((r) {
       final basis = r[3] as String;
       final factor = _n(r[4]);
       final qty = basis == 'f'
@@ -183,51 +186,19 @@ class M {
           ? (b * factor).ceil().toDouble()
           : basis == 'icu'
           ? (icu * factor).ceil().toDouble()
+          : basis == 'scale'
+          ? factor * b / 120
           : factor * otTot;
       return [r[0], r[1], qty, _n(r[2]), qty * _n(r[2])];
     }).toList();
 
     final adv = <List<dynamic>>[];
-    if (serviceSelected('mri'))
-      adv.add([
-        'Imaging / oncology',
-        b >= 200 ? s.ad[1][0] : s.ad[0][0],
-        1.0,
-        b >= 200 ? _n(s.ad[1][1]) : _n(s.ad[0][1]),
-        b >= 200 ? _n(s.ad[1][1]) : _n(s.ad[0][1]),
-      ]);
-    if (serviceSelected('ct'))
-      adv.add([
-        'Imaging / oncology',
-        b >= 100 ? s.ad[3][0] : s.ad[2][0],
-        1.0,
-        b >= 100 ? _n(s.ad[3][1]) : _n(s.ad[2][1]),
-        b >= 100 ? _n(s.ad[3][1]) : _n(s.ad[2][1]),
-      ]);
-    if (serviceSelected('cath'))
-      adv.add([
-        'Imaging / oncology',
-        s.ad[4][0],
-        1.0,
-        _n(s.ad[4][1]),
-        _n(s.ad[4][1]),
-      ]);
-    if (serviceSelected('pet'))
-      adv.add([
-        'Imaging / oncology',
-        s.ad[5][0],
-        1.0,
-        _n(s.ad[5][1]),
-        _n(s.ad[5][1]),
-      ]);
-    if (serviceSelected('linac'))
-      adv.add([
-        'Imaging / oncology',
-        s.ad[6][0],
-        1.0,
-        _n(s.ad[6][1]),
-        _n(s.ad[6][1]),
-      ]);
+    for (var index = 0; index < PD.advancedEquipment.length; index++) {
+      final selection = PD.advancedEquipment[index];
+      if (!serviceSelected(selection[0])) continue;
+      final price = _n(s.ad[index][1]);
+      adv.add([selection[1], s.ad[index][0], 1.0, price, price]);
+    }
 
     // Admin-added advanced equipment is included as a custom selected item.
     for (final item in s.ad.skip(PD.ad.length)) {
@@ -247,119 +218,40 @@ class M {
         )
         .toList();
     eqAll = [...otE, ...cat, ...adv];
-    // Excel: subtotal × 1.02 (misc) × 1.18 (GST) = ×1.2036
-    med = _S(eqAll, (r) => _n(r[4])) * 1.02 * 1.18;
+    med = _S(eqAll, (r) => _n(r[4]));
 
-    // Non-medical — Excel: base × 1.18 (GST) × 1.02 (contingency)
+    // The workbook lists IT infrastructure separately from medical equipment.
     nmRows = s.nm.map((r) => [r[0], _n(r[1]) + _n(r[2]) * b]).toList();
-    nmT = _S(nmRows, (r) => _n(r[1])) * 1.18 * 1.02;
+    nmT = _S(nmRows, (r) => _n(r[1]));
 
     // Vehicles
     veh = s.v1 * 12 + s.v2 * 28 + s.v3 * 1.25;
 
-    // Furniture
-    // Excel Furniture sheet structure:
-    //   E4 = office furniture (520000) — NOT in E10 sum
-    //   E5 = pharmacy (157000) — NOT in E10 sum
-    //   E6 = central stores (200000)
-    //   E7 = medical records (133000)
-    //   E8 = eng & maintenance (15000)
-    //   E9 = patient areas (5495592)
-    //   E10 = SUM(E6:E9) = central+medical_rec+eng+patient ONLY
-    //   E11 = E10 × 18% (GST applied to E10 only, NOT to office/pharmacy)
-    //   E12 = E10 + E11
-    //   E13 = E12 × 5% (contingency)
-    //   E14 = E12 + E13 = grand total
-    //   E15 = E14/100000 = 72.40210488L
-    //
-    // So office (5.2L) and pharmacy (1.57L) are added BEFORE GST/contingency
-    // but are NOT subject to GST/contingency themselves.
-    // fBase = patient_areas + central + medical_rec + eng (subject to GST+cont)
-    // fLump = office + pharmacy (added directly, no GST/cont)
-    double mix(int i) => _n(s.room[i][1]) * b;
-    final frR = s.fr.map((r) => _n(r[1])).toList();
-    fu = [
-      [
-        'ICU hi-lo beds',
-        mix(0) + mix(1) + mix(2),
-        frR[0],
-        (mix(0) + mix(1) + mix(2)) * frR[0] / 1e5,
-      ],
-      [
-        'Fowler beds',
-        mix(3) + mix(4) + mix(5),
-        frR[1],
-        (mix(3) + mix(4) + mix(5)) * frR[1] / 1e5,
-      ],
-      [
-        'Ward beds',
-        mix(6) + mix(7) + mix(9),
-        frR[2],
-        (mix(6) + mix(7) + mix(9)) * frR[2] / 1e5,
-      ],
-      ['Casualty beds', mix(8), frR[3], mix(8) * frR[3] / 1e5],
-      ['Dialysis chairs', mix(10), frR[4], mix(10) * frR[4] / 1e5],
-      [
-        'Overbed tables',
-        mix(0) + mix(1) + mix(2) + mix(3) + mix(4) + mix(5) + mix(8),
-        frR[5],
-        (mix(0) + mix(1) + mix(2) + mix(3) + mix(4) + mix(5) + mix(8)) *
-            frR[5] /
-            1e5,
-      ],
-      [
-        'Relatives couches',
-        mix(3) + mix(4) + mix(5) + mix(6) + mix(7),
-        frR[6],
-        (mix(3) + mix(4) + mix(5) + mix(6) + mix(7)) * frR[6] / 1e5,
-      ],
-      ['Examination tables', 6.0, frR[7], 6 * frR[7] / 1e5],
-      ['Stretchers with O2 cylinder cage', 3.0, frR[8], 3 * frR[8] / 1e5],
-      ['Revolving stools', 12.0, frR[9], 12 * frR[9] / 1e5],
-      ['Bedside lockers', b, frR[10], b * frR[10] / 1e5],
-      ['Dressing trolleys', 4.0, frR[11], 4 * frR[11] / 1e5],
-      ['Instrument trolleys', 4.0, frR[12], 4 * frR[12] / 1e5],
-      ['Bedside screens', 2.0, frR[13], 2 * frR[13] / 1e5],
-      ['Soiled linen trolleys', 4.0, frR[14], 4 * frR[14] / 1e5],
-      ['Wheelchairs', 4.0, frR[15], 4 * frR[15] / 1e5],
-      [
-        'Chairs',
-        mix(3) + mix(4) + mix(5) + 10,
-        frR[16],
-        (mix(3) + mix(4) + mix(5) + 10) * frR[16] / 1e5,
-      ],
-      ['Reclining chairs', 0.0, frR[17], 0.0],
-      ['Cupboards', 10.0, frR[18], 10 * frR[18] / 1e5],
-    ];
-    // Excel Furniture sheet:
-    //   GST + contingency applied ONLY to: patient_areas + central + medical_rec + eng + OT
-    //   Office (lump[0]=5.2L) and Pharmacy (lump[1]=1.57L) are added DIRECTLY (no GST/cont)
-    //   lump[2]=central_stores, lump[3]=medical_records, lump[4]=eng are in GST base
-    //
-    // VALIDATED: E10=SUM(E6:E9) excludes E4(office) and E5(pharmacy)
-    //   5843592 × 1.18 × 1.05 = 7240210.488 = 72.40210488L ✓
-    final fPatient = _S(fu, (r) => _n(r[3]));
-    // lump[0]=office, lump[1]=pharmacy → excluded from GST base
-    // lump[2..4]=central+medical_rec+eng → included in GST base
-    final fLumpExcluded = _S(
-      s.lump.take(2).toList(),
-      (r) => _n(r[1]),
-    ); // office + pharmacy
-    final fLumpIncluded = _S(
-      s.lump.skip(2).toList(),
-      (r) => _n(r[1]),
-    ); // central + medical_rec + eng
-    fBase = fPatient + fLumpIncluded + otFu; // GST+contingency base
-    fGst = fBase * s.gst / 100;
-    fCont = (fBase + fGst) * s.fcont / 100;
-    furn = fBase + fGst + fCont + fLumpExcluded; // add office+pharmacy directly
+    // The workbook's furniture schedule includes taxes in its unit rates.
+    fu = s.fr.map((row) {
+      final quantity = _n(row[3]) * (row[5] == 'scale' ? b / 120 : 1);
+      final rate = _n(row[4]);
+      return ['${row[0]} · ${row[2]}', quantity, rate, quantity * rate / 1e5];
+    }).toList();
+    final listedFurniture = _S(fu, (row) => _n(row[3]));
+    final optionalFurniture = _S(s.lump, (row) => _n(row[1]));
+    fBase = listedFurniture + otFu + optionalFurniture;
+    fGst = 0;
+    fCont = 0;
+    furn = fBase;
+    final constructionWithTax = constructionBase + bCont;
+    bCons =
+        constructionWithTax * PD.workbookProfessionalFeeRate +
+        (med + furn) * PD.workbookEquipmentPlanningFeeRate +
+        constructionWithTax *
+            (PD.workbookProjectManagementRate + PD.workbookRegulatoryRate);
+    bld = constructionWithTax + bCons;
 
     // Pre-operative
     pre =
-        _n(s.pre[0][1]) +
+        _n(s.pre[0][1]) * b / 120 +
         _n(s.pre[1][1]) +
-        _n(s.pre[2][1]) +
-        _n(s.pre[3][1]) * s.gest +
+        _n(s.pre[2][1]) * b / 120 +
         _S(s.pre.skip(PD.pre.length).toList(), (row) => _n(row[1]));
 
     // Working capital — Excel TL&WC sheet:
@@ -391,7 +283,8 @@ class M {
     iW = WC.map((amount) => amount * iw).toList();
 
     // Totals
-    total = land + bld + med + nmT + veh + furn + pre + WC[0];
+    capex = land + bld + med + nmT + veh + furn + pre;
+    total = capex + WC[0];
     prom2 = total * s.prom / 100;
     debt = total - prom2;
 
@@ -445,12 +338,16 @@ class M {
     );
     pat = List.generate(10, (y) => pbt[y] - tx[y]);
     cum = <double>[];
-    for (int i = 0; i < 10; i++) cum.add((i > 0 ? cum[i - 1] : 0.0) + pat[i]);
+    for (int i = 0; i < 10; i++) {
+      cum.add((i > 0 ? cum[i - 1] : 0.0) + pat[i]);
+    }
 
     // Balance sheet
     gross = land + bld + med + nmT + veh + furn;
     cd = <double>[];
-    for (int i = 0; i < 10; i++) cd.add((i > 0 ? cd[i - 1] : 0.0) + dep[i]);
+    for (int i = 0; i < 10; i++) {
+      cd.add((i > 0 ? cd[i - 1] : 0.0) + dep[i]);
+    }
     nfa = List.generate(10, (y) => gross - cd[y]);
 
     // Cash flow
@@ -560,6 +457,7 @@ class M {
       veh,
       furn,
       pre,
+      capex,
       total,
       prom2,
       debt,
@@ -662,14 +560,20 @@ class M {
         .toList();
     final otc2 = s.otc.map((row) => [row[0], row[1], _n(row[2]) * r]).toList();
     // Capex excludes land and vehicles, and scales building, equipment and furniture.
-    final eq2 = s.eq
-        .map((row) => [row[0], row[1], _n(row[2]) * c, row[3], row[4]])
-        .toList();
+    final eq2 = s.eq.map((row) {
+      final scaled = List<dynamic>.from(row);
+      scaled[2] = _n(row[2]) * c;
+      return scaled;
+    }).toList();
     final ad2 = s.ad.map((row) => [row[0], _n(row[1]) * c]).toList();
     final nm2 = s.nm
         .map((row) => [row[0], _n(row[1]) * c, _n(row[2]) * c])
         .toList();
-    final fr2 = s.fr.map((row) => [row[0], _n(row[1]) * c]).toList();
+    final fr2 = s.fr.map((row) {
+      final scaled = List<dynamic>.from(row);
+      scaled[4] = _n(row[4]) * c;
+      return scaled;
+    }).toList();
     final lump2 = s.lump.map((row) => [row[0], _n(row[1]) * c]).toList();
     final ott2 = s.ott
         .map(

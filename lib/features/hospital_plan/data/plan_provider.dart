@@ -72,7 +72,39 @@ class PlanNotifier extends StateNotifier<PlanState> {
 
   void setParam(String key, double v) {
     final next = _apply(state, key, v);
-    state = key == 'beds' ? _clearUnavailableServices(next) : next;
+    if (key == 'beds') {
+      final icuShare = state.beds > 0
+          ? state.icu / state.beds
+          : PD.censusBedShare * (1 - PD.gdcrBedShare) * PD.nonGdcrIcuShare;
+      state = _clearUnavailableServices(next.copyWith(icu: v * icuShare));
+      return;
+    }
+    state = key == 'icu' ? _withIcuRoomShare(next, v) : next;
+  }
+
+  PlanState _withIcuRoomShare(PlanState plan, double icuBeds) {
+    final nonGdcrCensusBeds =
+        plan.beds * PD.censusBedShare * (1 - PD.gdcrBedShare);
+    if (nonGdcrCensusBeds <= 0 || plan.room.isEmpty) {
+      return plan.copyWith(icu: icuBeds);
+    }
+
+    final icuShare = (icuBeds / nonGdcrCensusBeds).clamp(0.0, 1.0);
+    final rooms = plan.room.map((row) => List<dynamic>.from(row)).toList();
+    final otherShare = rooms
+        .skip(1)
+        .fold(
+          0.0,
+          (totalShare, row) =>
+              totalShare + ((row[1] as num?)?.toDouble() ?? 0),
+        );
+    rooms[0][1] = icuShare;
+    for (final row in rooms.skip(1)) {
+      row[1] = otherShare > 0
+          ? ((row[1] as num).toDouble() / otherShare) * (1 - icuShare)
+          : (1 - icuShare) / (rooms.length - 1);
+    }
+    return plan.copyWith(icu: icuBeds, room: rooms);
   }
 
   void setCity(int idx) {
@@ -149,10 +181,10 @@ class PlanNotifier extends StateNotifier<PlanState> {
       'diag': ['New diagnostic test', 0.0, 0.0, 0.0, 0.0],
       'otc': ['New case type', 0.0, 0.0],
       'staff': ['New role', 0.0, 0.0, 0.0],
-      'eq': ['Other', 'New equipment', 0.0, 'f', 1.0],
+      'eq': ['Other', 'New equipment', 0.0, 'f', 1.0, 'general'],
       'ad': ['New advanced equipment', 0.0],
       'nm': ['New non-medical item', 0.0, 0.0],
-      'fr': ['New furniture item', 0.0],
+      'fr': ['Custom', 'Other', 'New furniture item', 0.0, 0.0, 'f'],
       'lump': ['New section', 0.0],
       'pre': ['New expense', 0.0],
       'ott': ['New OT type', 0.0, 0.0, 0.0, 0.0],
@@ -245,6 +277,11 @@ class PlanNotifier extends StateNotifier<PlanState> {
         final t = copy(state.room);
         t[row][col] = v;
         state = state.copyWith(room: t);
+        if (row == 0 && col == 1) {
+          final nonGdcrCensusBeds =
+              state.beds * PD.censusBedShare * (1 - PD.gdcrBedShare);
+          state = _withIcuRoomShare(state, v * nonGdcrCensusBeds);
+        }
         return;
       case 'diag':
         final t = copy(state.diag);

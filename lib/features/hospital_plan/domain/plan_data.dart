@@ -1,3 +1,6 @@
+import 'excel_equipment_data.dart';
+import 'excel_furniture_data.dart';
+
 // Exact port of the D, HD, SP, CN data from Platform.html
 class PD {
   // OPD: [specialty, patients/day @100beds, fee ₹, optional volume factor]
@@ -106,186 +109,78 @@ class PD {
     ['Electrician', 0.0, 7000.0, 0],
   ];
 
-  // Eq: [dept, item, unit ₹ lakh, basis(f/bed/icu/ot), factor]
-  static const eq = [
-    [
-      'Operating Theatres',
-      'Electrohydraulic Tables (Multipurpose)',
-      1.75,
-      'f',
-      1,
-    ],
-    [
-      'Operating Theatres',
-      'Electrohydraulic Tables (With Ortho Attachements)',
-      2.25,
-      'f',
-      1,
-    ],
-    ['Operating Theatres', 'Labour Tables + Minor OT Table', 0.65, 'f', 2],
-    ['Operating Theatres', 'Ceiling Mounted lights[shadowless]', 1.5, 'f', 2],
-    [
-      'Operating Theatres',
-      'Ceiling Mounted lights[shadowless] For Minor OT and Labour',
-      1,
-      'f',
-      2,
-    ],
-    ['Operating Theatres', 'Anaesthesia machine with Ventilator', 8.5, 'f', 1],
-    ['Operating Theatres', 'Boyles appratus', 0.85, 'f', 2],
-    [
-      'Operating Theatres',
-      'Multiparameter Monitor(Multipurpose)',
-      0.65,
-      'f',
-      3,
-    ],
-    ['Operating Theatres', 'Transport Monitor', 0.65, 'f', 1],
-    ['Operating Theatres', 'C-Arm', 10.5, 'f', 1],
-    ['Operating Theatres', 'Patient Warming Blanket', 0.075, 'f', 1],
-    ['Operating Theatres', 'Electrocautery', 1.75, 'f', 2],
-    ['Operating Theatres', 'Syringe Infusion Pump', 0.2, 'f', 3],
-    ['Operating Theatres', 'Defibrilator', 2.25, 'f', 2],
-    ['Operating Theatres', 'Mobile Light', 0.45, 'f', 1],
-    ['Operating Theatres', 'Flash Steriliser (Instrument)', 0.45, 'f', 1],
-    ['Operating Theatres', 'Surgical Instrument sets (minor)', 1, 'f', 3],
-    ['Operating Theatres', 'Surgical Instrument (major)', 1.75, 'f', 2],
-    ['Operating Theatres', 'Surgical Inst.(Ortho)', 2.5, 'f', 2],
-    ['Operating Theatres', 'Operating Microscope', 1.5, 'f', 1],
-    ['Operating Theatres', 'Harmonic Scalpel', 1.5, 'f', 1],
-    ['Operating Theatres', 'OT Pendants', 2.25, 'f', 1],
-    ['Operating Theatres', 'OT Sliding Doors manuals', 1, 'f', 1],
-    ['Operating Theatres', 'OT wall puffing', 2.5, 'f', 1],
-    ['Operating Theatres', 'OT Control Pannels', 1.25, 'f', 1],
-    ['Operating Theatres', 'Pass Box', 1.2, 'f', 1],
-    ['Operating Theatres', 'Laminar airflow With Heppa Filter', 8, 'f', 1],
-    [
-      'Intensive Care Units',
-      'Bedside Monitors (multiparameter)',
-      0.55,
-      'f',
-      20,
-    ],
-    ['Intensive Care Units', 'ABG', 2.5, 'f', 1],
-    ['Intensive Care Units', 'Central Station', 3.5, 'f', 1],
-    ['Intensive Care Units', 'Syringe Infusion Pumps', 0.2, 'f', 16],
-    ['Intensive Care Units', 'Pulse Oximeter', 0.04, 'f', 8],
-    ['Intensive Care Units', 'Defibrillator/ Monitor / Recorder', 2.25, 'f', 1],
-    ['Intensive Care Units', 'External Pacemaker', 1.25, 'f', 1],
-    ['Intensive Care Units', 'Ventilator', 9, 'f', 1],
-    ['Intensive Care Units', 'Nebulizer', 0.02, 'f', 3],
-    ['Intensive Care Units', 'Patients Covers for Burns', 0.2, 'f', 1],
-    ['Intensive Care Units', 'Bipap Machine', 0.75, 'f', 1],
-    ['Intensive Care Units', 'Baby Warmers', 1.3, 'f', 4],
-    ['Intensive Care Units', 'Suction Machines', 0.4, 'f', 2],
-    ['Radiology', 'ECG', 1.5, 'f', 1],
-    ['Radiology', 'Ultrasound (With Cardiac Probe)', 15, 'f', 1],
-    ['Radiology', 'Digital HF X-Ray 300mA', 12, 'f', 1],
-    ['General & Interventional Cardiology', 'ECG', 1.5, 'f', 1],
-    ['General & Interventional Cardiology', 'TMT', 1.5, 'f', 1],
-    ['AKD', 'Dialysis Units', 6.5, 'f', 2],
-    ['AKD', 'Reverse Osmosis Plant', 3.25, 'f', 1],
-    ['AKD', 'Monitors (ECG, NIBP, SpO2)', 0.65, 'f', 2],
-    ['AKD', 'Defibrilator / Monitor / Recorder', 1.75, 'f', 1],
-    ['AKD', 'Weighing Scale', 0.1, 'f', 1],
-    ['Emergency Department', 'ECG Machine (12 channel)', 1.25, 'f', 1],
-    [
-      'Emergency Department',
-      'Multiparameter Monitor (ECG, NIBP, SpO2)',
-      0.65,
-      'f',
-      3,
-    ],
-    ['Laboratory & Blood Bank', 'Cell counter', 4.5, 'f', 1],
-    ['Laboratory & Blood Bank', 'Chemistry Analyzer', 2.5, 'f', 1],
-    ['Laboratory & Blood Bank', 'CentriFuse', 0.08, 'f', 1],
-    ['Laboratory & Blood Bank', 'Electrolite Analyzer', 2.25, 'f', 1],
-    ['Laboratory & Blood Bank', 'ESR analiser', 0.35, 'f', 1],
-    ['Laboratory & Blood Bank', 'Microscope Binoculer', 0.35, 'f', 1],
-    ['Laboratory & Blood Bank', 'Urine Analiser 200', 0.35, 'f', 1],
-    ['Laboratory & Blood Bank', 'VDRL Rotetor', 0.12, 'f', 1],
-    ['Laboratory & Blood Bank', 'Beclerologocal lncubetor', 0.15, 'f', 1],
-    ['Laboratory & Blood Bank', 'Set of Laboratory plastic ware', 0.11, 'f', 1],
-    ['Laboratory & Blood Bank', 'Refregerator', 0.25, 'f', 1],
-    ['Laboratory & Blood Bank', 'Lab Autoclave', 0.32, 'f', 1],
-    ['CSSD', 'Steam sterilizer (Horizontal)', 2.35, 'f', 1],
-    ['CSSD', 'ETO steriliser', 3.5, 'f', 1],
-    ['CSSD', 'Flash Steriliser', 0.75, 'f', 1],
-    ['CSSD', 'CSSD furniture & fixtures', 0.45, 'f', 1],
-    ['Physiotherapy', 'Dumb-bells, clubs,', 0.05, 'f', 5],
-    ['Physiotherapy', 'Clubs', 0.05, 'f', 5],
-    ['Physiotherapy', 'Exercise sticks with rack', 0.05, 'f', 5],
-    ['Physiotherapy', 'Exercise stairs', 0.05, 'f', 5],
-    ['Physiotherapy', 'Parallel bars', 0.05, 'f', 5],
-    ['Physiotherapy', 'Shoulder wheel', 0.075, 'f', 5],
-    ['Physiotherapy', 'Stair', 0.045, 'f', 2],
-    ['Physiotherapy', 'Cruiser', 0.045, 'f', 1],
-    ['Physiotherapy', 'Cross walker', 0.05, 'f', 1],
-    ['Physiotherapy', 'Step', 0.035, 'f', 1],
-    ['Physiotherapy', 'Thera bands', 0.01, 'f', 5],
-  ];
+  // Workbook rows: [department, item, unit ₹ lakh, basis, qty @120 beds, group]
+  static const eq = excelMedicalEquipment;
 
   // Ad: [item, ₹ lakh]
   static const ad = [
     ['MRI 1.5T', 1050.0],
-    ['MRI 3T', 1100.0],
-    ['CT 32 slice', 200.0],
-    ['CT 128 slice', 500.0],
+    ['CT Scan', 500.0],
     ['Cath Lab', 500.0],
-    ['PET-CT + SPECT', 1275.0],
-    ['LINAC', 1600.0],
+    ['PETCT + SPECT', 1275.0],
+    ['Linear accelerator', 1600.0],
+    ['Brachy therapy', 300.0],
+    ['Surgical robotic system', 1600.0],
+    ['Urology laser', 15.0],
+    ['Harmonic scalpel', 15.5],
+  ];
+
+  static const advancedEquipment = [
+    ['mri', 'Radiology'],
+    ['ct', 'Radiology'],
+    ['cath', 'Cath-Lab'],
+    ['pet', 'Nuclear Medicine'],
+    ['linac', 'Radiation Oncology'],
+    ['brachy', 'Radiation Oncology'],
+    ['robot', 'OT Complex'],
+    ['urologyLaser', 'OT Complex'],
+    ['harmonic', 'OT Complex'],
   ];
 
   // NM: [item, fixed ₹ lakh, per bed ₹ lakh]
   static const nm = [
-    ['Nurse Call Consol', 2.0, 0.0],
-    ['Medical gases, Cylinder & piping', 4.0, 0.0],
-    ['Computers & other hardware', 4.8, 0.0],
-    ['HIMS & with PACS', 2.0, 0.0],
-    ['EPBX & biometric', 1.2, 0.0],
-    ['CCTV', 1.75, 0.0],
-    ['Laundry equipment', 1.65, 0.0],
-    ['Kitchen & cafeteria equipment', 4.19, 0.0],
+    ['Health information system and networking', workbookItInfrastructure, 0.0],
   ];
 
-  // Fr: [item, unit rate ₹]
-  static const fr = [
-    ['ICU hi-lo bed', 79200.0],
-    ['Fowler bed (deluxe/single/twin)', 45000.0],
-    ['Ward bed', 21600.0],
-    ['Casualty bed', 65000.0],
-    ['Dialysis chair', 35000.0],
-    ['Overbed table', 4500.0],
-    ['Relatives couch', 5500.0],
-    ['Examination table', 7200.0],
-    ['Stretcher with O2 cylinder cage', 17280.0],
-    ['Revolving stool', 2016.0],
-    ['Bedside locker', 5200.0],
-    ['Dressing trolley', 12500.0],
-    ['Instrument trolley', 7344.0],
-    ['Bedside screen', 3960.0],
-    ['Soiled linen trolley', 3096.0],
-    ['Wheelchair', 15000.0],
-    ['Chair', 3500.0],
-    ['Reclining chair', 5040.0],
-    ['Cupboard', 8.0],
-  ];
+  // Furniture rows: [department, room, item, qty @120 beds, unit ₹, basis]
+  static const fr = excelFurniture;
 
-  // Lump: [section, fixed ₹ lakh]
+  // Optional user-added furniture costs; the workbook's furniture schedule
+  // already includes its listed furniture and fittings.
   static const lump = [
-    ['Office furniture', 5.2],
-    ['Pharmacy', 1.57],
-    ['Central stores', 2.0],
-    ['Medical records & library', 1.33],
-    ['Engineering & maintenance', 0.15],
+    ['Custom furniture additions', 0.0],
   ];
 
   // Pre: [item, ₹ lakh]
   static const pre = [
-    ['Deposits & approvals', 2.0],
-    ['Insurance', 2.25],
-    ['Pre-marketing', 4.0],
-    ['Site office (₹ lakh per month of gestation)', 0.38],
+    ['Operating team recruitment and salaries', 41.79670093252879],
+    ['Pre-commissioning marketing', workbookPreMarketing],
+    [
+      'Initial years operating deficit',
+      workbookInitialOperatingDeficitAt120Beds,
+    ],
+  ];
+
+  static const workbookInfrastructureSchedule = <List<dynamic>>[
+    ['Major operating rooms', 4.487705735637609, 'scale', 'ot'],
+    ['Daycare operating rooms', 2.0, 'fixed', 'ot'],
+    ['C-section OT (future provision)', 0.0, 'fixed', 'maternity'],
+    ['A&E procedure / trauma rooms', 3.0, 'fixed', 'emergency'],
+    ['Cath labs', 1.0, 'fixed', 'cath'],
+    ['Endoscopy rooms', 1.0, 'fixed', 'endoscopy'],
+    ['MRI', 1.0, 'fixed', 'mri'],
+    ['CT', 1.0, 'fixed', 'ct'],
+    ['X-ray including fluoroscopy', 2.0, 'fixed', 'imaging'],
+    ['Ultrasound', 2.0, 'fixed', 'ultrasound'],
+    ['PET', 1.0, 'fixed', 'pet'],
+    ['SPECT', 1.0, 'fixed', 'pet'],
+    ['Echo', 1.0, 'fixed', 'cardiac'],
+    ['ECG', 2.0, 'fixed', 'diagnostic'],
+    ['Stress test', 1.0, 'fixed', 'cardiac'],
+    ['BMD', 1.0, 'fixed', 'imaging'],
+    ['Mammography', 1.0, 'fixed', 'imaging'],
+    ['OPG', 1.0, 'fixed', 'imaging'],
+    ['Mobile X-ray', 2.0, 'fixed', 'imaging'],
   ];
 
   // OTT: [type, count, equip ₹L/OT, furn ₹L/OT, fitout ₹L/OT]
@@ -334,33 +229,377 @@ class PD {
     ['day', 'Day Care'],
   ];
 
-  // Type-specific clinical service catalogue. Imaging modalities remain
-  // separately selectable because they directly drive equipment CAPEX.
   static const serviceGroups = <String, List<String>>{
-    'multi': ['General Medicine', 'Cardiology', 'Orthopaedics', 'Neurology', 'Oncology', 'General Surgery', 'Obstetrics & Gynaecology', 'Paediatrics', 'Urology', 'Gastroenterology', 'Emergency', 'ICU', 'OPD', 'IPD', 'Diagnostics', 'OT', 'Day Care'],
-    'single': ['Core speciality OPD', 'Core speciality IPD', 'Diagnostics', 'Emergency', 'ICU', 'Speciality OT', 'Day Care'],
-    'super': ['Cardiology', 'CVTS', 'Medical Oncology', 'Surgical Oncology', 'Neurology', 'Neurosurgery', 'Gastroenterology', 'Orthopaedics', 'Transplant', 'Emergency', 'ICU', 'OPD', 'IPD', 'Diagnostics', 'OT', 'Day Care'],
-    'onco': ['Medical Oncology', 'Surgical Oncology', 'Radiation Oncology', 'Nuclear Medicine', 'Oncology OPD', 'Oncology IPD', 'Chemotherapy Day Care', 'Emergency', 'ICU', 'Diagnostics', 'OT'],
-    'cardiac': ['Cardiology OPD', 'Cardiac diagnostics', 'Cath Lab', 'CVTS', 'Cardiac OT', 'Cardiac ICU', 'Emergency', 'IPD', 'Cardiac Day Care'],
-    'ortho': ['Orthopaedics OPD', 'Orthopaedic IPD', 'Trauma & Emergency', 'Imaging', 'Rehabilitation', 'Orthopaedic OT', 'Day Care'],
-    'wc': ['Obstetrics OPD', 'Gynaecology OPD', 'Antenatal care', 'Labour & Delivery', 'Neonatal care', 'Paediatrics', 'Fertility services', 'Women & Child IPD', 'Emergency', 'OT', 'Diagnostics'],
-    'ivf': ['Fertility assessment', 'IVF / ICSI', 'Andrology', 'Embryology laboratory', 'Day Care', 'Ultrasound', 'Pharmacy'],
-    'diag': ['Pathology', 'Biochemistry', 'Microbiology', 'Radiology', 'CT', 'MRI', 'Ultrasound', 'X-ray', 'Mammography', 'Cardiac diagnostics', 'Sample collection'],
-    'day': ['Speciality OPD', 'Minor procedures', 'Day surgery', 'Infusion / chemotherapy', 'Dialysis', 'Diagnostics', 'Pharmacy', 'Recovery'],
+    'multi': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'OPD clinics',
+      'Dialysis',
+      'Chemotherapy',
+      'Endoscopy',
+      'Day care & procedures',
+      'Physiotherapy',
+      'ICU / HDU',
+      'NICU',
+      'Cath lab',
+      'Mother & child care',
+      'Operating theatres',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'single': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'OPD clinics',
+      'Day care & procedures',
+      'Physiotherapy',
+      'ICU / HDU',
+      'Operating theatres',
+      'Recovery',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'super': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'OPD clinics',
+      'Dialysis',
+      'Chemotherapy',
+      'Endoscopy',
+      'Day care & procedures',
+      'Physiotherapy',
+      'ICU / HDU',
+      'NICU',
+      'Cath lab',
+      'Mother & child care',
+      'Radiation oncology',
+      'Nuclear medicine',
+      'Speciality operating theatres',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'onco': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'Oncology OPD',
+      'Chemotherapy',
+      'Radiation oncology',
+      'Nuclear medicine',
+      'Endoscopy',
+      'ICU / HDU',
+      'Oncology operating theatres',
+      'Recovery',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'cardiac': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'Cardiology OPD & diagnostics',
+      'Cath lab',
+      'Cardiac operating theatre',
+      'ICU / HDU',
+      'Recovery',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'ortho': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'Orthopaedic services',
+      'Physiotherapy',
+      'ICU / HDU',
+      'Orthopaedic operating theatre',
+      'Recovery',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'wc': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'Gynaecology OPD',
+      'Mother & child care',
+      'NICU',
+      'ICU / HDU',
+      'Operating theatres',
+      'Recovery',
+      'Inpatient wards',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
+    'ivf': [
+      'Fertility assessment',
+      'Ultrasound',
+      'Gynaecology OPD',
+      'Day care',
+      'Laboratory services',
+    ],
+    'diag': [
+      'Radiology & imaging',
+      'OPD diagnostics',
+      'Laboratory & blood bank',
+    ],
+    'day': [
+      'Emergency & trauma',
+      'Radiology & imaging',
+      'OPD clinics',
+      'Dialysis',
+      'Chemotherapy',
+      'Endoscopy',
+      'Day care & procedures',
+      'Physiotherapy',
+      'Procedure rooms',
+      'Recovery',
+      'Laboratory & blood bank',
+      'CSSD',
+    ],
   };
 
-  static const serviceEquipment = <String, List<String>>{
-    'multi': ['OT & anaesthesia systems', 'ICU ventilators and bedside monitors', 'Digital X-ray, ultrasound and laboratory analysers', 'Emergency resuscitation equipment'],
-    'single': ['Speciality-specific procedure and surgical systems', 'Monitoring and resuscitation equipment', 'Core diagnostic equipment'],
-    'super': ['Advanced modular OT systems', 'Critical-care ventilators and monitoring', 'Advanced imaging and interventional systems', 'Speciality surgical systems'],
-    'onco': ['Linear accelerator (if selected)', 'PET-CT (if selected)', 'CT simulator and radiotherapy planning', 'Chemotherapy infusion systems'],
-    'cardiac': ['Cath Lab (if selected)', 'Echo, ECG and stress-test systems', 'Heart-lung machine and cardiac OT systems', 'Cardiac ICU monitoring'],
-    'ortho': ['C-arm imaging', 'Orthopaedic power tools', 'Arthroscopy system', 'Rehabilitation equipment'],
-    'wc': ['Foetal monitors', 'Neonatal warmers and incubators', 'Labour room and C-section OT systems', 'Ultrasound'],
-    'ivf': ['Embryology workstations', 'ICSI micromanipulator', 'Incubators and cryopreservation system', 'Ultrasound'],
-    'diag': ['MRI / CT (if selected)', 'Digital X-ray and ultrasound', 'Laboratory analysers', 'PACS and image processing'],
-    'day': ['Procedure and recovery monitors', 'Infusion pumps', 'Portable imaging and diagnostics', 'Day surgery instruments'],
+  static const equipmentGroupsByType = <String, Set<String>>{
+    'multi': {
+      'emergency',
+      'radiology',
+      'opd',
+      'ophthalmology',
+      'ent',
+      'oncology_opd',
+      'urology',
+      'gynaecology',
+      'neurology',
+      'pulmonology',
+      'cardiology',
+      'dialysis',
+      'chemotherapy',
+      'endoscopy',
+      'daycare',
+      'physiotherapy',
+      'icu',
+      'nicu',
+      'cathlab',
+      'maternity',
+      'ot_core',
+      'ot_ophthalmology',
+      'ot_cardiac',
+      'ot_urology',
+      'ot_neurology',
+      'ot_orthopaedics',
+      'ot_general',
+      'ot_oncology',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'single': {
+      'emergency',
+      'radiology',
+      'opd',
+      'daycare',
+      'physiotherapy',
+      'icu',
+      'nicu',
+      'ot_core',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'super': {
+      'emergency',
+      'radiology',
+      'opd',
+      'ophthalmology',
+      'ent',
+      'oncology_opd',
+      'urology',
+      'gynaecology',
+      'neurology',
+      'pulmonology',
+      'cardiology',
+      'dialysis',
+      'chemotherapy',
+      'endoscopy',
+      'daycare',
+      'physiotherapy',
+      'icu',
+      'nicu',
+      'cathlab',
+      'maternity',
+      'ot_core',
+      'ot_ophthalmology',
+      'ot_cardiac',
+      'ot_urology',
+      'ot_neurology',
+      'ot_orthopaedics',
+      'ot_general',
+      'ot_oncology',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'onco': {
+      'emergency',
+      'radiology',
+      'opd',
+      'oncology_opd',
+      'chemotherapy',
+      'endoscopy',
+      'daycare',
+      'icu',
+      'ot_core',
+      'ot_oncology',
+      'ot_general',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'cardiac': {
+      'emergency',
+      'radiology',
+      'opd',
+      'cardiology',
+      'icu',
+      'cathlab',
+      'ot_core',
+      'ot_cardiac',
+      'ot_general',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'ortho': {
+      'emergency',
+      'radiology',
+      'opd',
+      'daycare',
+      'physiotherapy',
+      'icu',
+      'ot_core',
+      'ot_orthopaedics',
+      'ot_general',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'wc': {
+      'emergency',
+      'radiology',
+      'opd',
+      'gynaecology',
+      'maternity',
+      'icu',
+      'nicu',
+      'ot_core',
+      'ot_general',
+      'minor_ot',
+      'recovery',
+      'wards',
+      'laboratory',
+      'cssd',
+    },
+    'ivf': {'radiology', 'opd', 'gynaecology', 'daycare', 'laboratory'},
+    'diag': {'radiology', 'opd', 'cardiology', 'laboratory'},
+    'day': {
+      'emergency',
+      'radiology',
+      'opd',
+      'dialysis',
+      'chemotherapy',
+      'endoscopy',
+      'daycare',
+      'physiotherapy',
+      'minor_ot',
+      'recovery',
+      'laboratory',
+      'cssd',
+    },
   };
+
+  static String hospitalTypeName(String key) =>
+      hospitalTypes.firstWhere((type) => type[0] == key)[1];
+
+  static List<List<dynamic>> equipmentForType(
+    String hospitalType,
+    List<List<dynamic>> equipment,
+  ) {
+    final groups =
+        equipmentGroupsByType[hospitalType] ?? equipmentGroupsByType['multi']!;
+    return equipment.where((row) {
+      if (row.length < 6) return true;
+      return row[5] == 'general' || groups.contains(row[5]);
+    }).toList();
+  }
+
+  static List<List<dynamic>> infrastructureForType(
+    String hospitalType, {
+    required double beds,
+    required Map<String, bool> selectedServices,
+  }) => workbookInfrastructureSchedule.where((row) {
+    final service = row[3] as String;
+    switch (service) {
+      case 'ot':
+        return [
+          'multi',
+          'single',
+          'super',
+          'onco',
+          'cardiac',
+          'ortho',
+          'wc',
+          'day',
+        ].contains(hospitalType);
+      case 'maternity':
+        return ['multi', 'super', 'wc'].contains(hospitalType);
+      case 'emergency':
+        return !['ivf', 'diag'].contains(hospitalType);
+      case 'cath':
+        return selectedServices['cath'] == true &&
+            serviceRestriction(
+                  'cath',
+                  hospitalType: hospitalType,
+                  beds: beds,
+                ) ==
+                null;
+      case 'mri':
+      case 'ct':
+      case 'pet':
+        return selectedServices[service] == true &&
+            serviceRestriction(
+                  service,
+                  hospitalType: hospitalType,
+                  beds: beds,
+                ) ==
+                null;
+      case 'endoscopy':
+        return ['multi', 'super', 'onco', 'day'].contains(hospitalType);
+      case 'imaging':
+        return !['ivf'].contains(hospitalType);
+      case 'ultrasound':
+        return true;
+      case 'cardiac':
+        return ['multi', 'super', 'cardiac', 'diag'].contains(hospitalType);
+      case 'diagnostic':
+        return !['ivf'].contains(hospitalType);
+      default:
+        return false;
+    }
+  }).toList();
 
   static const utilDefaults = [
     24.807304130769225,
@@ -375,6 +614,45 @@ class PD {
     80.81606460136095,
   ];
 
+  static const censusBedShare = 0.78;
+  static const gdcrBedShare = 0.10;
+  static const nonGdcrIcuShare = 0.23;
+  static const nonCensusBedMix = <List<dynamic>>[
+    ['Day care beds (surgery and other procedures)', 0.20],
+    ['Chemotherapy beds', 0.12],
+    ['Dialysis beds', 0.10],
+    ['ER / trauma triage beds', 0.16],
+    ['Recovery beds (OT, cath lab, endoscopy)', 0.34],
+    ['Labour / delivery beds', 0.08],
+  ];
+
+  static const workbookConstructionRates = <List<dynamic>>[
+    ['Preliminaries and early works', 80.0],
+    ['Civil shell and core works', 1600.0],
+    ['Finishing works', 400.0],
+    ['Loose furniture', 50.0],
+    ['Façade works', 150.0],
+    ['Electrical works', 380.0],
+    ['Public health engineering', 180.0],
+    ['STP / WTP', 80.0],
+    ['Fire protection', 120.0],
+    ['HVAC', 380.0],
+    ['Vertical transport', 188.6863373141866],
+    ['External development works', 150.0],
+    ['Specific / essential packages', 150.0],
+  ];
+  static const workbookConstructionContingency = 0.03;
+  static const workbookConstructionEscalation = 0.075;
+  static const workbookConstructionLabourCess = 0.01;
+  static const workbookConstructionGst = 0.18;
+  static const workbookProfessionalFeeRate = 0.02;
+  static const workbookEquipmentPlanningFeeRate = 0.01;
+  static const workbookProjectManagementRate = 0.01;
+  static const workbookRegulatoryRate = 0.005;
+  static const workbookItInfrastructure = 300.0;
+  static const workbookPreMarketing = 100.0;
+  static const workbookInitialOperatingDeficitAt120Beds = 217.6175928655989;
+
   /// Returns the reason a service is unavailable, or null when it is allowed.
   /// These are the same capacity and hospital type rules used by Platform.html.
   static String? serviceRestriction(
@@ -384,11 +662,31 @@ class PD {
   }) {
     switch (key) {
       case 'mri':
-        return beds >= 50 && ['multi', 'single', 'super', 'onco', 'cardiac', 'ortho', 'diag'].contains(hospitalType)
+        return beds >= 50 &&
+                [
+                  'multi',
+                  'single',
+                  'super',
+                  'onco',
+                  'cardiac',
+                  'ortho',
+                  'diag',
+                ].contains(hospitalType)
             ? null
             : 'Needs 50+ beds and a diagnostic-capable type';
       case 'ct':
-        return ['multi', 'single', 'super', 'onco', 'cardiac', 'ortho', 'diag'].contains(hospitalType) && beds >= 30 ? null : 'Requires a diagnostic-capable type and 30+ beds';
+        return [
+                  'multi',
+                  'single',
+                  'super',
+                  'onco',
+                  'cardiac',
+                  'ortho',
+                  'diag',
+                ].contains(hospitalType) &&
+                beds >= 30
+            ? null
+            : 'Requires a diagnostic-capable type and 30+ beds';
       case 'cath':
         return ['cardiac', 'multi', 'super'].contains(hospitalType) &&
                 beds >= 50
@@ -404,6 +702,29 @@ class PD {
                 (hospitalType == 'multi' && beds >= 200)
             ? null
             : 'Only oncology/super (or 200+ bed multi)';
+      case 'brachy':
+        return ['onco', 'super'].contains(hospitalType)
+            ? null
+            : 'Only oncology or super-speciality';
+      case 'robot':
+        return ['multi', 'super'].contains(hospitalType)
+            ? null
+            : 'Only multi-speciality or super-speciality';
+      case 'urologyLaser':
+        return ['multi', 'single', 'super'].contains(hospitalType)
+            ? null
+            : 'Only a urology-capable hospital type';
+      case 'harmonic':
+        return [
+              'multi',
+              'single',
+              'super',
+              'onco',
+              'ortho',
+              'wc',
+            ].contains(hospitalType)
+            ? null
+            : 'Requires an operating-theatre service';
       default:
         return null;
     }

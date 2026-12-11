@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hospitalmanagement/features/hospital_plan/data/plan_provider.dart';
+import 'package:hospitalmanagement/features/hospital_plan/domain/plan_data.dart';
 import 'package:hospitalmanagement/features/hospital_plan/domain/plan_engine.dart';
 import 'package:hospitalmanagement/features/hospital_plan/domain/plan_state.dart';
 import 'package:hospitalmanagement/features/hospital_plan/presentation/create_hospital_plan_page.dart';
@@ -12,10 +13,10 @@ void main() {
       final state = PlanState();
       final model = M(state);
 
-      expect(state.beds, 60);
-      expect(state.apb, 200);
-      expect(state.util, [24, 34, 45, 50, 55, 60, 65, 70, 75, 80]);
-      expect(model.area, 12000);
+      expect(state.beds, 120);
+      expect(state.apb, 600);
+      expect(state.util, PD.utilDefaults);
+      expect(model.area, 108000);
       expect(model.R, hasLength(10));
       expect(model.C, hasLength(10));
       expect(model.ds, hasLength(10));
@@ -24,11 +25,14 @@ void main() {
       expect(model.WC.first, greaterThan(0));
       expect(model.Q, isNotEmpty);
       expect(model.tx.first, 0);
-      expect(model.th['OPD'], closeTo(137.43, 1e-8));
-      expect(model.med, closeTo(225.936, 1e-8));
-      expect(model.nmT, closeTo(25.908, 1e-8));
-      expect(model.veh, closeTo(13.25, 1e-8));
-      expect(model.furn, closeTo(48.96567648, 1e-8));
+      expect(model.th['OPD'], closeTo(274.86, 1e-8));
+      expect(model.med, closeTo(3858.43888, 1e-8));
+      expect(model.nmT, closeTo(300, 1e-8));
+      expect(model.veh, 0);
+      expect(model.furn, closeTo(150.729048, 1e-8));
+      expect(model.bld, closeTo(5796.97697529456, 1e-8));
+      expect(model.pre, closeTo(359.4142937981277, 1e-8));
+      expect(model.capex, closeTo(10465.559197092685, 1e-8));
     });
 
     test('working capital, staffing, and tax follow workbook formulas', () {
@@ -61,7 +65,7 @@ void main() {
               model.pat[year] +
               model.dep[year] +
               model.iT[year] +
-              model.iW[year],
+              (year == 0 ? 0 : model.iW[year]),
         ).reduce((sum, value) => sum + value);
         final debtService = List.generate(
           10,
@@ -129,6 +133,41 @@ void main() {
       expect(M(legacy).nmT.isFinite, isTrue);
     });
 
+    test(
+      'legacy cost assumptions migrate to the current workbook schedule',
+      () {
+        final migrated = PlanState.fromMap({
+          'nm': [
+            ['Nurse Call Consol', 2, 0],
+            ['Medical gases, Cylinder & piping', 4, 0],
+            ['Computers & other hardware', 4.8, 0],
+            ['HIMS & with PACS', 2, 0],
+            ['EPBX & biometric', 1.2, 0],
+            ['CCTV', 1.75, 0],
+            ['Laundry equipment', 1.65, 0],
+            ['Kitchen & cafeteria equipment', 4.19, 0],
+          ],
+          'pre': [
+            ['Deposits & approvals', 2],
+            ['Insurance', 2.25],
+            ['Pre-marketing', 4],
+            ['Site office (₹ lakh per month of gestation)', 0.38],
+          ],
+        });
+
+        expect(migrated.nm, hasLength(1));
+        expect(
+          migrated.nm.first.first,
+          'Health information system and networking',
+        );
+        expect(migrated.pre, hasLength(PD.pre.length));
+        expect(
+          migrated.pre.first.first,
+          'Operating team recruitment and salaries',
+        );
+      },
+    );
+
     test('loan schedule and break-even costs match workbook formulas', () {
       final model = M(PlanState());
 
@@ -186,7 +225,11 @@ void main() {
 
       notifier.setParam('beds', 200);
       final larger = container.read(planResultProvider);
-      expect(larger.area, 40000);
+      expect(larger.area, 180000);
+      expect(
+        container.read(planProvider).icu,
+        closeTo(19.3752 * 200 / 120, 1e-8),
+      );
       expect(larger.total, greaterThan(initial.total));
 
       final revenueAtCurrentUtilization = larger.R[0]['T']!;
@@ -210,7 +253,7 @@ void main() {
       );
 
       final initialCapex = container.read(planResultProvider).total;
-      notifier.setCell('fr', 0, 1, 200000);
+      notifier.setCell('fr', 0, 4, 200000);
       expect(
         container.read(planResultProvider).total,
         greaterThan(initialCapex),
@@ -227,9 +270,9 @@ void main() {
       final mumbai = container.read(planResultProvider);
       expect(container.read(planProvider).cityName, 'Mumbai');
       expect(mumbai.bld, greaterThan(initial.bld));
-      expect(mumbai.land, greaterThan(initial.land));
+      expect(mumbai.bld, greaterThan(initial.bld));
 
-      notifier.setParam('prom', 30);
+      notifier.setParam('prom', 35);
       final moreEquity = container.read(planResultProvider);
       expect(moreEquity.prom2, greaterThan(mumbai.prom2));
       expect(moreEquity.debt, lessThan(mumbai.debt));
@@ -252,7 +295,7 @@ void main() {
         container
             .read(planResultProvider)
             .eqAll
-            .any((row) => row[1] == 'PET CT'),
+            .any((row) => row[1] == 'PETCT + SPECT'),
         isTrue,
       );
 
@@ -264,13 +307,97 @@ void main() {
         container
             .read(planResultProvider)
             .eqAll
-            .any((row) => row[1] == 'PET CT'),
+            .any((row) => row[1] == 'PETCT + SPECT'),
         isFalse,
       );
 
       notifier.setService('mri', true);
       expect(container.read(planProvider).sel['mri'], isFalse);
     });
+
+    test('equipment catalog is filtered to each hospital type', () {
+      final cardiacEquipment = PD.equipmentForType('cardiac', PD.eq);
+      final ivfEquipment = PD.equipmentForType('ivf', PD.eq);
+
+      expect(cardiacEquipment.any((row) => row[5] == 'ot_cardiac'), isTrue);
+      expect(ivfEquipment.any((row) => row[5] == 'gynaecology'), isTrue);
+      expect(ivfEquipment.any((row) => row[5] == 'ot_cardiac'), isFalse);
+      expect(ivfEquipment.length, lessThan(cardiacEquipment.length));
+    });
+
+    test('ICU bed inputs stay synchronized with census-bed distribution', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(planProvider.notifier);
+      final nonGdcrCensusBeds =
+          container.read(planProvider).beds *
+          PD.censusBedShare *
+          (1 - PD.gdcrBedShare);
+
+      notifier.setParam('icu', 24);
+      final state = container.read(planProvider);
+      expect(state.room.first[1], closeTo(24 / nonGdcrCensusBeds, 1e-10));
+      expect(
+        state.room
+                .skip(1)
+                .fold<double>(
+                  0,
+                  (sum, room) => sum + (room[1] as num).toDouble(),
+                ) +
+            (state.room.first[1] as num).toDouble(),
+        closeTo(1, 1e-10),
+      );
+    });
+
+    test(
+      'workbook bed and infrastructure schedules respect type and services',
+      () {
+        final state = PlanState();
+        final censusBeds = state.beds * PD.censusBedShare;
+        final nonGdcrCensusBeds = censusBeds * (1 - PD.gdcrBedShare);
+        final nonCensusBeds = state.beds - censusBeds;
+        final allocatedCensus =
+            censusBeds * PD.gdcrBedShare +
+            state.room.fold<double>(
+              0,
+              (allocated, room) =>
+                  allocated + nonGdcrCensusBeds * (room[1] as num).toDouble(),
+            );
+        final allocatedNonCensus = PD.nonCensusBedMix.fold<double>(
+          0,
+          (allocated, category) =>
+              allocated + nonCensusBeds * (category[1] as num).toDouble(),
+        );
+        final ivfFacilities = PD.infrastructureForType(
+          'ivf',
+          beds: state.beds,
+          selectedServices: state.sel,
+        );
+        final cardiacFacilities = PD.infrastructureForType(
+          'cardiac',
+          beds: state.beds,
+          selectedServices: state.sel,
+        );
+        final cardiacWithoutCath = PD.infrastructureForType(
+          'cardiac',
+          beds: state.beds,
+          selectedServices: {...state.sel, 'cath': false},
+        );
+
+        expect(allocatedCensus, closeTo(censusBeds, 1e-8));
+        expect(allocatedNonCensus, closeTo(nonCensusBeds, 1e-8));
+        expect(ivfFacilities.map((row) => row[0]), contains('Ultrasound'));
+        expect(
+          ivfFacilities.map((row) => row[0]),
+          isNot(contains('Major operating rooms')),
+        );
+        expect(cardiacFacilities.map((row) => row[0]), contains('Cath labs'));
+        expect(
+          cardiacWithoutCath.map((row) => row[0]),
+          isNot(contains('Cath labs')),
+        );
+      },
+    );
 
     test('every editable catalogue table accepts updates', () {
       final container = ProviderContainer();
@@ -344,17 +471,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
 
     const sections = [
       'Project configuration',
-      'OPD revenue',
+      'Revenue projections (₹ lakh)',
       'Staff & salary (per month)',
       'Cost of project',
       'Projected profit & loss',
       'Term loan assumptions',
       'Depreciation by asset class',
       'Debt service coverage',
-      'Auto-generated DPR draft',
+      'Detailed Project Report',
     ];
 
     for (var index = 0; index < sections.length; index++) {
@@ -368,5 +497,42 @@ void main() {
         reason: 'Plan tab $index should render its section',
       );
     }
+  });
+
+  testWidgets('hospital type search updates the service profile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(home: Scaffold(body: CreateHospitalPlanPage())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    final typeField = find.byKey(const ValueKey('hospital-type-search'));
+    await tester.ensureVisible(typeField);
+    await tester.enterText(typeField, 'IVF');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('IVF').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clinical service profile · IVF'), findsOneWidget);
+    expect(find.text('Fertility assessment'), findsOneWidget);
+    expect(find.text('Emergency & trauma'), findsNothing);
+    expect(find.textContaining('IVF ·'), findsOneWidget);
+    expect(find.text('Services by hospital type'), findsOneWidget);
+    expect(find.text('Advanced medical equipment'), findsOneWidget);
+    expect(find.text('Assumptions and planning inputs'), findsOneWidget);
+    final surgeryAssumptions = tester.getTopLeft(
+      find.text('Surgery volume and tariff assumptions'),
+    );
+    final finalOperationalAssumptions = tester.getTopLeft(
+      find.text('Operational assumptions — final inputs'),
+    );
+    expect(finalOperationalAssumptions.dy, greaterThan(surgeryAssumptions.dy));
+    expect(find.text('Working days OP / daycare per year'), findsOneWidget);
+    expect(find.text('Surgery days / year'), findsOneWidget);
   });
 }

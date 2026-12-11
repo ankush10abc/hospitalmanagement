@@ -36,11 +36,20 @@ class TabStaffEquip extends ConsumerWidget {
             removableFrom: PD.staff.length,
           ),
 
-          const SecHead('Medical equipment catalogue (₹ lakh)', apiDriven: true),
+          const SecHead(
+            'Medical equipment catalogue (₹ lakh)',
+            apiDriven: true,
+          ),
           EditTable(
-            headers: const ['Dept', 'Item', 'Unit ₹ lakh', 'Basis', 'Factor'],
-            rows: s.eq,
-            editCols: const {2},
+            headers: const [
+              'Dept',
+              'Item',
+              'Unit ₹ lakh',
+              'Basis',
+              'Qty @120 beds',
+            ],
+            rows: s.eq.map((row) => row.take(5).toList()).toList(),
+            editCols: const {2, 4},
             onChanged: (r, c, v) => n.setCell('eq', r, c, v),
             table: 'eq',
             onAdd: () => n.addRow('eq'),
@@ -78,21 +87,30 @@ class TabStaffEquip extends ConsumerWidget {
             removableFrom: PD.nm.length,
           ),
 
-          const SecHead('Furniture unit rates (₹)', apiDriven: true),
+          const SecHead('Furniture and fittings (₹)', apiDriven: true),
           EditTable(
-            headers: const ['Item', 'Unit rate ₹'],
-            rows: s.fr,
-            editCols: const {1},
+            headers: const [
+              'Department',
+              'Room',
+              'Item',
+              'Qty @120 beds',
+              'Unit rate ₹',
+            ],
+            rows: s.fr.map((row) => row.take(5).toList()).toList(),
+            editCols: const {3, 4},
             onChanged: (r, c, v) => n.setCell('fr', r, c, v),
             table: 'fr',
             onAdd: () => n.addRow('fr'),
             onRemove: (r) => n.removeRow('fr', r),
             onTextChanged: (r, c, v) => n.setTextCell('fr', r, c, v),
-            textCols: const {0},
+            textCols: const {0, 1, 2},
             removableFrom: PD.fr.length,
           ),
 
-          const SecHead('Lump-sum furniture (₹ lakh @100 beds)', apiDriven: true),
+          const SecHead(
+            'Optional furniture additions (₹ lakh)',
+            apiDriven: true,
+          ),
           EditTable(
             headers: const ['Section', '₹ lakh @100 beds'],
             rows: s.lump,

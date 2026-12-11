@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/plan_provider.dart';
 import '../domain/plan_engine.dart';
-import '../domain/plan_data.dart';
 import '../domain/plan_state.dart';
 import 'dpr_report_tab.dart';
 import 'plan_widgets.dart';
@@ -132,7 +131,16 @@ class _CreateHospitalPlanPageState extends ConsumerState<CreateHospitalPlanPage>
                   fontWeight: FontWeight.w600,
                 ),
                 unselectedLabelStyle: const TextStyle(fontSize: 13),
-                tabs: _tabs.map((t) => Tab(text: t)).toList(),
+                tabs: _tabs
+                    .asMap()
+                    .entries
+                    .map(
+                      (entry) => Tab(
+                        key: ValueKey('hospital-plan-tab-${entry.key}'),
+                        text: entry.value,
+                      ),
+                    )
+                    .toList(),
               ),
             ),
           ),
@@ -317,21 +325,24 @@ class _DashboardSection extends StatelessWidget {
           ),
           if (tips.isNotEmpty) ...[
             const SizedBox(height: 8),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              dense: true,
-              expandedAlignment: Alignment.centerLeft,
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              childrenPadding: EdgeInsets.zero,
-              title: Text(
-                'Planning insights (${tips.length})',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF0B7A75),
-                  fontWeight: FontWeight.w600,
+            Material(
+              color: Colors.white,
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                dense: true,
+                expandedAlignment: Alignment.centerLeft,
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                childrenPadding: EdgeInsets.zero,
+                title: Text(
+                  'Planning insights (${tips.length})',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF0B7A75),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
+                children: tips,
               ),
-              children: tips,
             ),
           ],
           const SizedBox(height: 6),

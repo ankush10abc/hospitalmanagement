@@ -36,11 +36,10 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
     return value?.toString() ?? '';
   }
 
-  final hospitalType =
-      PD.hospitalTypes.firstWhere(
-            (type) => type[0] == state.hospitalType,
-            orElse: () => [state.hospitalType, 'Hospital'],
-          )[1];
+  final hospitalType = PD.hospitalTypes.firstWhere(
+    (type) => type[0] == state.hospitalType,
+    orElse: () => [state.hospitalType, 'Hospital'],
+  )[1];
   const serviceLabels = {
     'mri': 'MRI',
     'ct': 'CT',
@@ -114,9 +113,16 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
         ['City / planning norm', state.cityName],
         ['Hospital beds', number(state.beds, decimals: 0)],
         ['ICU beds', number(state.icu, decimals: 0)],
-        ['Area per bed', '${number(state.apb, decimals: 0)} sq ft'],
         [
-          'Total planned floor area',
+          'Superstructure area per bed',
+          '${number(state.apb, decimals: 0)} sq ft',
+        ],
+        [
+          'Basement area per bed',
+          '${number(state.apb / 2, decimals: 0)} sq ft',
+        ],
+        [
+          'Total construction BUA including basement',
           '${number(model.area, decimals: 0)} sq ft',
         ],
         [
@@ -156,6 +162,11 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
         ['OPD operating days / year', number(state.opdd, decimals: 0)],
         ['Surgery operating days / year', number(state.surgd, decimals: 0)],
         ['Bed operating days / year', number(state.bedd, decimals: 0)],
+        [
+          'Census bed capacity',
+          number(state.beds * PD.censusBedShare, decimals: 1),
+        ],
+        ['GDCR share of census beds', percent(PD.gdcrBedShare * 100)],
         ['Operating theatres', number(model.otTot, decimals: 0)],
         [
           'Selected advanced services',
@@ -167,6 +178,65 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
         ),
       ],
       note: 'The model applies the utilization ramp and revenue inflation to theoretical annual revenue.',
+    ),
+    DprReportSection(
+      title: 'Hospital-type service profile',
+      headers: const ['Service', 'Profile'],
+      rows: [
+        for (final service in PD.serviceGroups[state.hospitalType] ?? const [])
+          [service, 'Included for ${PD.hospitalTypeName(state.hospitalType)}'],
+      ],
+    ),
+    DprReportSection(
+      title: 'Bed distribution and facility schedule',
+      headers: const [
+        'Department / facility',
+        'Capacity',
+        'Planning area / basis',
+      ],
+      rows: [
+        [
+          'GDCR census beds',
+          number(state.beds * PD.censusBedShare * PD.gdcrBedShare, decimals: 1),
+          '${number(state.beds * PD.censusBedShare * PD.gdcrBedShare * state.apb, decimals: 0)} sq ft',
+        ],
+        for (final room in state.room)
+          [
+            '${room[0]} (non-GDCR census mix)',
+            number(
+              state.beds *
+                  PD.censusBedShare *
+                  (1 - PD.gdcrBedShare) *
+                  M.valueOf(room[1]),
+              decimals: 1,
+            ),
+            '${number(state.beds * PD.censusBedShare * (1 - PD.gdcrBedShare) * M.valueOf(room[1]) * state.apb, decimals: 0)} sq ft',
+          ],
+        for (final category in PD.nonCensusBedMix)
+          [
+            category[0].toString(),
+            number(
+              state.beds * (1 - PD.censusBedShare) * M.valueOf(category[1]),
+              decimals: 1,
+            ),
+            '${number(state.beds * (1 - PD.censusBedShare) * M.valueOf(category[1]) * state.apb, decimals: 0)} sq ft',
+          ],
+        for (final facility in PD.infrastructureForType(
+          state.hospitalType,
+          beds: state.beds,
+          selectedServices: state.sel,
+        ))
+          [
+            facility[0].toString(),
+            number(
+              M.valueOf(facility[1]) *
+                  (facility[2] == 'scale' ? state.beds / 120 : 1),
+              decimals: 1,
+            ),
+            'Workbook schedule',
+          ],
+      ],
+      note: 'Bed mix, superstructure area, basement allowance, and facility counts follow the 120-bed workbook basis and scale with configured capacity.',
     ),
     DprReportSection(
       title: 'OPD revenue drivers',
@@ -375,14 +445,14 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
           ],
         ),
         [
-          'Subtotal before workbook add-on',
+          'Itemized equipment subtotal',
           '',
           '',
           '',
           number(baseMedicalEquipment),
         ],
         [
-          'Workbook add-on',
+          'Workbook tax/add-on adjustment',
           '',
           '',
           '',
@@ -390,24 +460,23 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
         ],
         ['Medical equipment total', '', '', '', number(model.med)],
       ],
-      note: 'The workbook-based medical equipment total applies a 20% add-on to the itemized catalogue.',
+      note: 'Workbook unit rates are entered as listed, with no additional equipment tax or contingency multiplier.',
     ),
     DprReportSection(
       title: 'Advanced equipment catalogue (INR lakh)',
       headers: const ['Equipment', 'Amount', 'Included in project cost'],
       rows: state.ad
-      .map(
-        (row) => [
-          cell(row, 0),
-          cell(row, 1),
-          model.eqAll.any((equipment) => equipment[1] == row[0])
-              ? 'Yes'
-              : 'No',
-        ],
-      )
-      .toList(),
-      note:
-      'Standard service equipment is included only when its service is selected and eligible; custom advanced equipment is included by the model.',
+          .map(
+            (row) => [
+              cell(row, 0),
+              cell(row, 1),
+              model.eqAll.any((equipment) => equipment[1] == row[0])
+                  ? 'Yes'
+                  : 'No',
+            ],
+          )
+          .toList(),
+      note: 'Standard service equipment is included only when its service is selected and eligible; custom advanced equipment is included by the model.',
     ),
     DprReportSection(
       title: 'Non-medical equipment schedule (INR lakh)',
@@ -455,21 +524,20 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
             cell(row, 3),
           ],
         ),
-        ...state.lump.asMap().entries.map(
-          (entry) => [
-            'Lump sum: ${entry.value[0]}',
-            '',
-            '',
-            '${cell(entry.value, 1)} (${entry.key >= 2 ? 'included' : 'excluded by source formula'})',
-          ],
+        ...state.lump.map(
+          (row) => ['Optional addition: ${row[0]}', '', '', cell(row, 1)],
         ),
         ['Operating-theatre furniture', '', '', number(otFurniture)],
-        ['Furniture subtotal', '', '', number(model.fBase)],
-        ['GST', '', '', number(model.fGst)],
-        ['Contingency', '', '', number(model.fCont)],
+        ['Workbook schedule subtotal', '', '', number(model.fBase)],
+        [
+          'GST / contingency adjustment',
+          '',
+          '',
+          number(model.fGst + model.fCont),
+        ],
         ['Furniture total', '', '', number(model.furn)],
       ],
-      note: 'The source workbook furniture subtotal excludes its first two lump-sum rows. The report displays them as excluded rather than silently changing the source calculation.',
+      note: 'Workbook furniture quantities and unit rates are used directly; the listed rates include applicable taxes.',
     ),
     DprReportSection(
       title: 'Preliminary and pre-operative expenses (INR lakh)',
@@ -480,12 +548,10 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
           final rawAmount = M.valueOf(
             entry.value.length > 1 ? entry.value[1] : 0,
           );
-          final included = index < 3 || index == 3 || index >= PD.pre.length;
-          final appliedAmount = index == 3
-              ? rawAmount * state.gest
-              : included
-              ? rawAmount
-              : 0.0;
+          final scalesWithBeds = index == 0 || index == 2;
+          final appliedAmount = index < PD.pre.length
+              ? rawAmount * (scalesWithBeds ? state.beds / 120 : 1)
+              : rawAmount;
           return [
             cell(entry.value, 0),
             number(rawAmount),
@@ -556,18 +622,24 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
         ['Vehicle depreciation', percent(state.dVeh)],
         ['Building depreciation', percent(state.dBld)],
         ['Furniture depreciation', percent(state.dFur)],
-        ['RCC rate', 'INR ${number(state.r1, decimals: 0)} / sq ft'],
-        ['Interiors rate', 'INR ${number(state.r2, decimals: 0)} / sq ft'],
-        ['Electrical rate', 'INR ${number(state.r3, decimals: 0)} / sq ft'],
-        ['Plumbing rate', 'INR ${number(state.r4, decimals: 0)} / sq ft'],
-        ['HVAC area per TR', '${number(state.sqtr, decimals: 0)} sq ft'],
-        ['HVAC rate', 'INR ${number(state.trr, decimals: 0)} / TR'],
-        ['Lift cost', amount(state.lift)],
-        ['Landscaping rate', 'INR ${number(state.lsr, decimals: 0)} / sq ft'],
-        ['Building contingency', percent(state.contp)],
-        ['Consultant fees', percent(state.consp)],
-        ['Furniture GST', percent(state.gst)],
-        ['Furniture contingency', percent(state.fcont)],
+        ...PD.workbookConstructionRates.map(
+          (row) => [
+            'Workbook construction: ${row[0]}',
+            'INR ${number(M.valueOf(row[1]), decimals: 2)} / sq ft',
+          ],
+        ),
+        [
+          'Workbook construction contingency',
+          percent(PD.workbookConstructionContingency * 100),
+        ],
+        [
+          'Workbook construction escalation',
+          percent(PD.workbookConstructionEscalation * 100),
+        ],
+        [
+          'Workbook labour cess / GST',
+          '${percent(PD.workbookConstructionLabourCess * 100)} / ${percent(PD.workbookConstructionGst * 100)}',
+        ],
         ['Pharmacy cost ratio', percent(state.cPh)],
         ['OPD cost ratio', percent(state.cOpd)],
         ['Surgery cost ratio', percent(state.cOt)],

@@ -102,7 +102,11 @@ class _ApiDrivenBadge extends StatelessWidget {
         SizedBox(width: 3),
         Text(
           'Admin-managed',
-          style: TextStyle(fontSize: 10, color: Color(0xFF0B7A75), fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: 10,
+            color: Color(0xFF0B7A75),
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     ),
@@ -380,8 +384,9 @@ class EditTable extends StatelessWidget {
                               ),
                             );
                             controller.dispose();
-                            if (edited != null && edited.isNotEmpty)
+                            if (edited != null && edited.isNotEmpty) {
                               onTextChanged(i, j, edited);
+                            }
                           },
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -433,17 +438,19 @@ class PlanCard extends StatelessWidget {
   const PlanCard({required this.children, super.key});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFFDBE4E7)),
+      side: const BorderSide(color: Color(0xFFDBE4E7)),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     ),
   );
 }

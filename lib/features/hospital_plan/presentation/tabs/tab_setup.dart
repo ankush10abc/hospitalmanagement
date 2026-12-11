@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/plan_provider.dart';
 import '../../domain/plan_data.dart';
+import '../../domain/plan_engine.dart';
 import '../plan_widgets.dart';
 
 class TabSetup extends ConsumerWidget {
@@ -42,8 +43,10 @@ class TabSetup extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Project name',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF5D7078))),
+                    const Text(
+                      'Project name',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+                    ),
                     const SizedBox(height: 3),
                     TextFormField(
                       initialValue: s.projectName,
@@ -59,8 +62,10 @@ class TabSetup extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('City (cost index, land norms)',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF5D7078))),
+                    const Text(
+                      'City (cost index, land norms)',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+                    ),
                     const SizedBox(height: 3),
                     DropdownButtonFormField<int>(
                       initialValue: s.cityIdx,
@@ -70,13 +75,19 @@ class TabSetup extends ConsumerWidget {
                       items: PD.cities
                           .asMap()
                           .entries
-                          .map((e) => DropdownMenuItem(
-                                value: e.key,
-                                child: Text(e.value[0] as String,
-                                    style: const TextStyle(fontSize: 13)),
-                              ))
+                          .map(
+                            (e) => DropdownMenuItem(
+                              value: e.key,
+                              child: Text(
+                                e.value[0] as String,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                          )
                           .toList(),
-                      onChanged: (i) { if (i != null) n.setCity(i); },
+                      onChanged: (i) {
+                        if (i != null) n.setCity(i);
+                      },
                     ),
                   ],
                 ),
@@ -86,22 +97,45 @@ class TabSetup extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Hospital type',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF5D7078))),
+                    const Text(
+                      'Hospital type',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+                    ),
                     const SizedBox(height: 3),
-                    DropdownButtonFormField<String>(
-                      initialValue: s.hospitalType,
-                      isDense: true,
-                      isExpanded: true,
-                      decoration: inputDecoration,
-                      items: PD.hospitalTypes
-                          .map((t) => DropdownMenuItem(
-                                value: t[0],
-                                child: Text(t[1],
-                                    style: const TextStyle(fontSize: 13)),
-                              ))
-                          .toList(),
-                      onChanged: (v) { if (v != null) n.setHospitalType(v); },
+                    Autocomplete<String>(
+                      initialValue: TextEditingValue(
+                        text: PD.hospitalTypeName(s.hospitalType),
+                      ),
+                      optionsBuilder: (value) {
+                        final query = value.text.trim().toLowerCase();
+                        return PD.hospitalTypes
+                            .map((type) => type[1])
+                            .where(
+                              (name) => name.toLowerCase().contains(query),
+                            );
+                      },
+                      onSelected: (name) {
+                        final type = PD.hospitalTypes.firstWhere(
+                          (type) => type[1] == name,
+                        );
+                        n.setHospitalType(type[0]);
+                      },
+                      fieldViewBuilder:
+                          (context, controller, focusNode, onFieldSubmitted) =>
+                              TextFormField(
+                                key: const ValueKey('hospital-type-search'),
+                                controller: controller,
+                                focusNode: focusNode,
+                                style: const TextStyle(fontSize: 13),
+                                decoration: inputDecoration.copyWith(
+                                  hintText: 'Search hospital type',
+                                  suffixIcon: const Icon(
+                                    Icons.search,
+                                    size: 18,
+                                  ),
+                                ),
+                                onFieldSubmitted: (_) => onFieldSubmitted(),
+                              ),
                     ),
                   ],
                 ),
@@ -109,135 +143,151 @@ class TabSetup extends ConsumerWidget {
             ],
           ),
 
-          // ── Advanced services ──────────────────────────────────────────
-          const SecHead('Services'),
+          // ── Type-specific services and equipment ───────────────────────
+          const SecHead('Services by hospital type'),
           _ServicesWidget(),
           const SizedBox(height: 12),
-          const SecHead('Advanced equipment'),
+          const SecHead('Advanced medical equipment'),
           _AdvancedEquipmentWidget(),
 
-          // ── Project & area ─────────────────────────────────────────────
-          const SecHead('Project & area'),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Beds', 'beds', s.beds),
-            pf('ICU beds', 'icu', s.icu),
-            pf('Carpet area sq ft / bed', 'apb', s.apb),
-          ]),
-
-          const SecHead('Assumptions and financial inputs'),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Gestation (months)', 'gest', s.gest),
-            pf('OPD days / year', 'opdd', s.opdd),
-            pf('Surgery days / year', 'surgd', s.surgd),
-            pf('IP / bed days / year', 'bedd', s.bedd),
-            pf('Average length of stay (days)', 'alos', s.alos),
-            pf('Census bed share %', 'bor', s.bor),
-            pf('GDCR share of census beds %', 'gdcrShare', s.gdcrShare),
-            pf('GDCR tariff as % of regular tariff', 'gdcrRate', s.gdcrRate),
-          ]),
+          const SecHead('Assumptions and planning inputs'),
+          const SecHead('Project capacity and area'),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Beds', 'beds', s.beds),
+              pf('ICU beds', 'icu', s.icu),
+              pf('Superstructure BUA (sq ft / bed)', 'apb', s.apb),
+            ],
+          ),
 
           // ── Land norms ─────────────────────────────────────────────────
           const SecHead('Land norms (auto-load per city, editable)'),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Permissible FSI / FAR', 'fsi', s.fsi),
-            pf('Premium FSI / FAR', 'premiumFsi', s.premiumFsi),
-            InputDecorator(
-              decoration: inputDecoration.copyWith(labelText: 'Total FSI / FAR'),
-              child: Text('${fL(s.totalFsi, d: 2)} = ${fL(s.fsi, d: 2)} + ${fL(s.premiumFsi, d: 2)}', style: const TextStyle(fontSize: 13)),
-            ),
-            pf('Ground coverage %', 'gc', s.gc),
-            pf('Max height (m)', 'hgt', s.hgt),
-            pf('Floor-to-floor (m)', 'fh', s.fh),
-            pf('Land rate ₹/sq ft', 'lrate', s.lrate),
-            pf('Land override ₹ lakh (0=auto, -1=exclude)', 'landov', s.landov),
-          ]),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Permissible FSI / FAR', 'fsi', s.fsi),
+              pf('Premium FSI / FAR', 'premiumFsi', s.premiumFsi),
+              InputDecorator(
+                decoration: inputDecoration.copyWith(
+                  labelText: 'Total FSI / FAR',
+                ),
+                child: Text(
+                  '${fL(s.totalFsi, d: 2)} = ${fL(s.fsi, d: 2)} + ${fL(s.premiumFsi, d: 2)}',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              pf('Ground coverage %', 'gc', s.gc),
+              pf('Max height (m)', 'hgt', s.hgt),
+              pf('Floor-to-floor (m)', 'fh', s.fh),
+              pf('Land rate ₹/sq ft', 'lrate', s.lrate),
+              pf(
+                'Land override ₹ lakh (0=auto, -1=exclude)',
+                'landov',
+                s.landov,
+              ),
+            ],
+          ),
 
-          // ── Finance & tax ──────────────────────────────────────────────
-          const SecHead('Finance & tax'),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Promoter %', 'prom', s.prom),
-            pf('Term loan interest %', 'irc', s.irc),
-            pf('WC interest %', 'irw', s.irw),
-            pf('Loan tenure (yrs)', 'ten', s.ten),
-            pf('Moratorium (yrs)', 'mor', s.mor),
-            pf('Tax rate %', 'tax', s.tax),
-            pf('Revenue inflation %/yr', 'infl', s.infl),
-            pf('Salary inflation %/yr', 'sinfl', s.sinfl),
-          ]),
+          // ── Financial inputs ──────────────────────────────────────────
+          const SecHead('Finance and tax assumptions'),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Promoter %', 'prom', s.prom),
+              pf('Term loan interest %', 'irc', s.irc),
+              pf('WC interest %', 'irw', s.irw),
+              pf('Loan tenure (yrs)', 'ten', s.ten),
+              pf('Moratorium (yrs)', 'mor', s.mor),
+              pf('Tax rate %', 'tax', s.tax),
+              pf('Revenue inflation %/yr', 'infl', s.infl),
+              pf('Salary inflation %/yr', 'sinfl', s.sinfl),
+            ],
+          ),
 
-          // ── Depreciation ───────────────────────────────────────────────
-          const SecHead('Depreciation (WDV, income-tax rates %)'),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Medical', 'dMed', s.dMed),
-            pf('Non-medical', 'dNm', s.dNm),
-            pf('Vehicles', 'dVeh', s.dVeh),
-            pf('Building', 'dBld', s.dBld),
-            pf('Furniture', 'dFur', s.dFur),
-          ]),
+          const SecHead('Depreciation assumptions (WDV rates %)'),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Medical', 'dMed', s.dMed),
+              pf('Non-medical', 'dNm', s.dNm),
+              pf('Vehicles', 'dVeh', s.dVeh),
+              pf('Building', 'dBld', s.dBld),
+              pf('Furniture', 'dFur', s.dFur),
+            ],
+          ),
 
-          // ── Building rates ─────────────────────────────────────────────
-          const SecHead('Building rates (× city index)', apiDriven: true),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('RCC ₹/sq ft', 'r1', s.r1),
-            pf('Interiors ₹/sq ft', 'r2', s.r2),
-            pf('Electrical ₹/sq ft', 'r3', s.r3),
-            pf('Plumbing ₹/sq ft', 'r4', s.r4),
-            pf('HVAC sq ft/TR', 'sqtr', s.sqtr),
-            pf('HVAC ₹/TR', 'trr', s.trr),
-            pf('Lift ₹ lakh/unit', 'lift', s.lift),
-            pf('Landscaping ₹/sq ft', 'lsr', s.lsr),
-            pf('Contingency %', 'contp', s.contp),
-            pf('Consultant fees %', 'consp', s.consp),
-          ]),
+          const SecHead('Workbook construction rates (₹ / sq ft)'),
+          FinTable(
+            headers: const ['Construction item', 'Workbook rate'],
+            rows: PD.workbookConstructionRates
+                .map((row) => [row[0].toString(), fL(M.valueOf(row[1]), d: 2)])
+                .toList(),
+          ),
 
           // ── Revenue drivers ────────────────────────────────────────────
-          const SecHead('Revenue drivers', apiDriven: true),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Pharmacy ₹/IPD pt/day', 'phin', s.phin),
-            pf('% OPD buying pharmacy', 'phop', s.phop),
-            pf('Pharmacy ₹/OPD pt', 'phor', s.phor),
-            pf('Canteen ₹/footfall', 'cant', s.cant),
-            pf('Ambulance trips/day', 'trips', s.trips),
-            pf('₹/ambulance trip', 'trate', s.trate),
-            pf('Ambulances (normal)', 'v1', s.v1),
-            pf('Ambulances (cardiac)', 'v2', s.v2),
-            pf('Two-wheelers', 'v3', s.v3),
-            pf('Furniture GST %', 'gst', s.gst),
-            pf('Furniture contingency %', 'fcont', s.fcont),
-          ]),
+          const SecHead('Revenue and operating assumptions', apiDriven: true),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Pharmacy ₹/IPD pt/day', 'phin', s.phin),
+              pf('% OPD buying pharmacy', 'phop', s.phop),
+              pf('Pharmacy ₹/OPD pt', 'phor', s.phor),
+              pf('Canteen ₹/footfall', 'cant', s.cant),
+              pf('Ambulance trips/day', 'trips', s.trips),
+              pf('₹/ambulance trip', 'trate', s.trate),
+              pf('Ambulances (normal)', 'v1', s.v1),
+              pf('Ambulances (cardiac)', 'v2', s.v2),
+              pf('Two-wheelers', 'v3', s.v3),
+              pf('Furniture GST %', 'gst', s.gst),
+              pf('Furniture contingency %', 'fcont', s.fcont),
+            ],
+          ),
 
           // ── Cost ratios ────────────────────────────────────────────────
-          const SecHead('Cost ratios (% of revenue)', apiDriven: true),
-          Wrap(spacing: 12, runSpacing: 12, children: [
-            pf('Pharmacy cost %', 'cPh', s.cPh),
-            pf('OPD cost %', 'cOpd', s.cOpd),
-            pf('Surgery cost %', 'cOt', s.cOt),
-            pf('Diagnostics cost %', 'cDg', s.cDg),
-            pf('Other income cost %', 'cOth', s.cOth),
-            pf('Bed cost %', 'cBed', s.cBed),
-            pf('Power & utilities %', 'pwr', s.pwr),
-            pf('Repairs %', 'rm', s.rm),
-            pf('IT %', 'it', s.it),
-            pf('Printing %', 'pr', s.pr),
-            pf('Travel %', 'tr', s.tr),
-            pf('Marketing %', 'mk', s.mk),
-            pf('Staff food %', 'fd', s.fd),
-            pf('Insurance %', 'ins', s.ins),
-            pf('Contingency margin %', 'cont', s.cont),
-            pf('Staffing % of full strength', 'stf', s.stf),
-            pf('Working funds % of cash opex', 'wfp', s.wfp),
-            pf('Consumables stock %', 'stk', s.stk),
-          ]),
+          const SecHead(
+            'Operating cost assumptions (% of revenue)',
+            apiDriven: true,
+          ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Pharmacy cost %', 'cPh', s.cPh),
+              pf('OPD cost %', 'cOpd', s.cOpd),
+              pf('Surgery cost %', 'cOt', s.cOt),
+              pf('Diagnostics cost %', 'cDg', s.cDg),
+              pf('Other income cost %', 'cOth', s.cOth),
+              pf('Bed cost %', 'cBed', s.cBed),
+              pf('Power & utilities %', 'pwr', s.pwr),
+              pf('Repairs %', 'rm', s.rm),
+              pf('IT %', 'it', s.it),
+              pf('Printing %', 'pr', s.pr),
+              pf('Travel %', 'tr', s.tr),
+              pf('Marketing %', 'mk', s.mk),
+              pf('Staff food %', 'fd', s.fd),
+              pf('Insurance %', 'ins', s.ins),
+              pf('Contingency margin %', 'cont', s.cont),
+              pf('Staffing % of full strength', 'stf', s.stf),
+              pf('Working funds % of cash opex', 'wfp', s.wfp),
+              pf('Consumables stock %', 'stk', s.stk),
+            ],
+          ),
 
           // ── Capacity utilisation ───────────────────────────────────────
-          const SecHead('Capacity utilisation % per year'),
+          const SecHead('Annual capacity ramp-up'),
           Wrap(
             spacing: 12,
             runSpacing: 12,
             children: [
               for (int i = 0; i < 10; i++)
                 PField(
-                  label: 'Year ${i + 1}',
+                  label: 'Year ${i + 1} occupancy %',
                   value: s.util[i],
                   onChanged: (v) => n.setUtil(i, v),
                 ),
@@ -245,13 +295,17 @@ class TabSetup extends ConsumerWidget {
           ),
 
           // ── OT categories ──────────────────────────────────────────────
-          const SecHead('OT categories', apiDriven: true),
+          const SecHead('Operating theatre assumptions', apiDriven: true),
           Consumer(
-            builder: (_, ref, __) {
+            builder: (_, ref, _) {
               final st = ref.watch(planProvider);
               return EditTable(
                 headers: const [
-                  'OT type', 'Count', 'Equip ₹L/OT', 'Furn ₹L/OT', 'Fit-out ₹L/OT',
+                  'OT type',
+                  'Count',
+                  'Equip ₹L/OT',
+                  'Furn ₹L/OT',
+                  'Fit-out ₹L/OT',
                 ],
                 rows: st.ott,
                 editCols: const {1, 2, 3, 4},
@@ -268,6 +322,136 @@ class TabSetup extends ConsumerWidget {
               );
             },
           ),
+          const SecHead('Pre-commissioning and operating-deficit assumptions'),
+          Consumer(
+            builder: (_, ref, _) {
+              final state = ref.watch(planProvider);
+              final notifier = ref.read(planProvider.notifier);
+              return EditTable(
+                headers: const ['Workbook cost item', '₹ lakh @120 beds'],
+                rows: state.pre,
+                editCols: const {1},
+                onChanged: (row, column, value) =>
+                    notifier.setCell('pre', row, column, value),
+                table: 'pre',
+                onAdd: () => notifier.addRow('pre'),
+                onRemove: (row) => notifier.removeRow('pre', row),
+                onTextChanged: (row, column, value) =>
+                    notifier.setTextCell('pre', row, column, value),
+                textCols: const {0},
+                removableFrom: PD.pre.length,
+              );
+            },
+          ),
+          const SecHead('Patient volume assumptions — OPD'),
+          Consumer(
+            builder: (_, ref, _) {
+              final state = ref.watch(planProvider);
+              final notifier = ref.read(planProvider.notifier);
+              return EditTable(
+                headers: const ['Specialty', 'Patients/day @100 beds', 'Fee ₹'],
+                rows: state.opd.map((row) => row.take(3).toList()).toList(),
+                editCols: const {1, 2},
+                onChanged: (row, column, value) =>
+                    notifier.setCell('opd', row, column, value),
+                table: 'opd',
+                onAdd: () => notifier.addRow('opd'),
+                onRemove: (row) => notifier.removeRow('opd', row),
+                onTextChanged: (row, column, value) =>
+                    notifier.setTextCell('opd', row, column, value),
+                textCols: const {0},
+                removableFrom: PD.opd.length,
+              );
+            },
+          ),
+          const SecHead('Patient volume assumptions — inpatient room mix'),
+          Consumer(
+            builder: (_, ref, _) {
+              final state = ref.watch(planProvider);
+              final notifier = ref.read(planProvider.notifier);
+              return EditTable(
+                headers: const ['Category', 'Bed share', 'Rate ₹/day'],
+                rows: state.room,
+                editCols: const {1, 2},
+                onChanged: (row, column, value) =>
+                    notifier.setCell('room', row, column, value),
+                table: 'room',
+                onAdd: () => notifier.addRow('room'),
+                onRemove: (row) => notifier.removeRow('room', row),
+                onTextChanged: (row, column, value) =>
+                    notifier.setTextCell('room', row, column, value),
+                textCols: const {0},
+                removableFrom: PD.room.length,
+              );
+            },
+          ),
+          const SecHead('Diagnostic volume and tariff assumptions'),
+          Consumer(
+            builder: (_, ref, _) {
+              final state = ref.watch(planProvider);
+              final notifier = ref.read(planProvider.notifier);
+              return EditTable(
+                headers: const [
+                  'Test',
+                  'OPD share',
+                  'IPD share',
+                  'Rate IPD ₹',
+                  'Rate OPD ₹',
+                ],
+                rows: state.diag,
+                editCols: const {1, 2, 3, 4},
+                onChanged: (row, column, value) =>
+                    notifier.setCell('diag', row, column, value),
+                table: 'diag',
+                onAdd: () => notifier.addRow('diag'),
+                onRemove: (row) => notifier.removeRow('diag', row),
+                onTextChanged: (row, column, value) =>
+                    notifier.setTextCell('diag', row, column, value),
+                textCols: const {0},
+                removableFrom: PD.diag.length,
+              );
+            },
+          ),
+          const SecHead('Surgery volume and tariff assumptions'),
+          Consumer(
+            builder: (_, ref, _) {
+              final state = ref.watch(planProvider);
+              final notifier = ref.read(planProvider.notifier);
+              return EditTable(
+                headers: const [
+                  'Case type',
+                  'Cases/day @100 beds',
+                  'Avg ₹/case',
+                ],
+                rows: state.otc,
+                editCols: const {1, 2},
+                onChanged: (row, column, value) =>
+                    notifier.setCell('otc', row, column, value),
+                table: 'otc',
+                onAdd: () => notifier.addRow('otc'),
+                onRemove: (row) => notifier.removeRow('otc', row),
+                onTextChanged: (row, column, value) =>
+                    notifier.setTextCell('otc', row, column, value),
+                textCols: const {0},
+                removableFrom: PD.otc.length,
+              );
+            },
+          ),
+          const SecHead('Operational assumptions — final inputs'),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              pf('Gestation (months)', 'gest', s.gest),
+              pf('Working days OP / daycare per year', 'opdd', s.opdd),
+              pf('Surgery days / year', 'surgd', s.surgd),
+              pf('Working days IP per year', 'bedd', s.bedd),
+              pf('Average length of stay (days)', 'alos', s.alos),
+              pf('Baseline occupied census beds %', 'bor', s.bor),
+              pf('GDCR share of census beds %', 'gdcrShare', s.gdcrShare),
+              pf('GDCR tariff as % of regular tariff', 'gdcrRate', s.gdcrRate),
+            ],
+          ),
         ],
       ),
     );
@@ -279,48 +463,149 @@ class _ServicesWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(planProvider);
     final services = PD.serviceGroups[s.hospitalType] ?? const <String>[];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Clinical service profile · ${PD.hospitalTypes.firstWhere((t) => t[0] == s.hospitalType)[1]}', style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078))),
-      Wrap(spacing: 6, runSpacing: 2, children: services.map((service) => Chip(label: Text(service, style: const TextStyle(fontSize: 11)))).toList()),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Clinical service profile · ${PD.hospitalTypeName(s.hospitalType)}',
+          style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          children: services
+              .map(
+                (service) => Chip(
+                  label: Text(service, style: const TextStyle(fontSize: 11)),
+                ),
+              )
+              .toList(),
+        ),
+      ],
+    );
   }
 }
 
-class _AdvancedEquipmentWidget extends ConsumerWidget {
+class _AdvancedEquipmentWidget extends ConsumerStatefulWidget {
+  const _AdvancedEquipmentWidget();
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AdvancedEquipmentWidget> createState() =>
+      _AdvancedEquipmentWidgetState();
+}
+
+class _AdvancedEquipmentWidgetState
+    extends ConsumerState<_AdvancedEquipmentWidget> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(planProvider);
     final n = ref.read(planProvider.notifier);
-    final equipment = PD.serviceEquipment[s.hospitalType] ?? const <String>[];
-    const svcs = [
-      ['mri', 'MRI'], ['ct', 'CT Scan'], ['cath', 'Cath Lab'],
-      ['pet', 'PET-CT'], ['linac', 'LINAC'],
-    ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: 6, runSpacing: 2, children: equipment.map((item) => Chip(label: Text(item, style: const TextStyle(fontSize: 11)))).toList()),
-      const Divider(height: 12),
-      ...svcs.map((sv) {
-        final k = sv[0];
-        final label = sv[1];
-        final r = PD.serviceRestriction(k, hospitalType: s.hospitalType, beds: s.beds);
-        final allowed = r == null;
-        return Opacity(
-          opacity: allowed ? 1.0 : 0.55,
-          child: CheckboxListTile(
-            dense: true,
-            value: allowed && (s.sel[k] ?? false),
-            onChanged: allowed ? (v) => n.setService(k, v ?? false) : null,
-            title: Text(label, style: const TextStyle(fontSize: 13)),
-            subtitle: Text(
-              allowed ? '✅ Allowed' : '🚫 $r',
-              style: TextStyle(
-                fontSize: 11,
-                color: allowed ? const Color(0xFF1A7F4B) : const Color(0xFFB45309),
+    final model = ref.watch(planResultProvider);
+    final query = _query.trim().toLowerCase();
+    final equipment = model.eqAll.where((row) {
+      return query.isEmpty ||
+          row[0].toString().toLowerCase().contains(query) ||
+          row[1].toString().toLowerCase().contains(query);
+    }).toList();
+    final options = PD.advancedEquipment.asMap().entries.where((entry) {
+      final item = s.ad[entry.key][0].toString();
+      return query.isEmpty ||
+          item.toLowerCase().contains(query) ||
+          entry.value[0].toString().toLowerCase().contains(query);
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          decoration: const InputDecoration(
+            isDense: true,
+            prefixIcon: Icon(Icons.search),
+            hintText: 'Search equipment by name or department',
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${PD.hospitalTypeName(s.hospitalType)} · ${equipment.length} included equipment items',
+          style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
+        ),
+        if (equipment.isEmpty && query.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('No included equipment matches this search.'),
+          ),
+        ...equipment
+            .take(30)
+            .map(
+              (row) => Material(
+                color: Colors.white,
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    row[1].toString(),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  subtitle: Text(
+                    row[0].toString(),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  trailing: Text(
+                    '${M.valueOf(row[2]).toStringAsFixed(2)} × ₹${M.valueOf(row[3]).toStringAsFixed(2)}L = ₹${M.valueOf(row[4]).toStringAsFixed(2)}L',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
               ),
             ),
+        if (equipment.length > 30)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              'Showing 30 of ${equipment.length}; refine the search to narrow results.',
+              style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+            ),
           ),
-        );
-      }),
-    ]);
+        const Divider(height: 12),
+        ...options.map((entry) {
+          final index = entry.key;
+          final key = entry.value[0];
+          final department = entry.value[1];
+          final label = s.ad[index][0].toString();
+          final restriction = PD.serviceRestriction(
+            key,
+            hospitalType: s.hospitalType,
+            beds: s.beds,
+          );
+          final allowed = restriction == null;
+          return Opacity(
+            opacity: allowed ? 1.0 : 0.55,
+            child: CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: allowed && (s.sel[key] ?? false),
+              onChanged: allowed
+                  ? (value) => n.setService(key, value ?? false)
+                  : null,
+              title: Text(label, style: const TextStyle(fontSize: 13)),
+              subtitle: Text(
+                allowed
+                    ? '$department · ₹${M.valueOf(s.ad[index][1]).toStringAsFixed(2)} lakh'
+                    : restriction,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: allowed
+                      ? const Color(0xFF1A7F4B)
+                      : const Color(0xFFB45309),
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
   }
 }

@@ -7,14 +7,14 @@ class PlanState {
     this.hospitalType = 'multi',
     // SP params
     this.beds = 120,
-    this.icu = 19.4,
+    this.icu = 19.3752,
     this.apb = 600,
     this.gest = 18,
     this.opdd = 300,
     this.surgd = 300,
     this.bedd = 365,
     this.alos = 4,
-    this.bor = 77.89,
+    this.bor = 77.8877887788779,
     this.gdcrShare = 10,
     this.gdcrRate = 30,
     this.fsi = 4,
@@ -24,7 +24,7 @@ class PlanState {
     this.fh = 3.6,
     this.lrate = 8000,
     this.landov = -1,
-    this.prom = 10,
+    this.prom = 30,
     this.irc = 12,
     this.irw = 12,
     this.ten = 10,
@@ -32,11 +32,11 @@ class PlanState {
     this.tax = 25,
     this.infl = 3.23,
     this.sinfl = 5.5,
-    this.dMed = 15,
-    this.dNm = 15,
+    this.dMed = 10,
+    this.dNm = 10,
     this.dVeh = 25.89,
-    this.dBld = 5,
-    this.dFur = 10,
+    this.dBld = 1.6666666666666667,
+    this.dFur = 8.333333333333334,
     this.r1 = 2700,
     this.r2 = 2200,
     this.r3 = 400,
@@ -53,9 +53,9 @@ class PlanState {
     this.cant = 20,
     this.trips = 2,
     this.trate = 1200,
-    this.v1 = 1,
+    this.v1 = 0,
     this.v2 = 0,
-    this.v3 = 1,
+    this.v3 = 0,
     this.gst = 18,
     this.fcont = 5,
     this.cPh = 70,
@@ -97,8 +97,12 @@ class PlanState {
              'mri': true,
              'ct': true,
              'cath': true,
-             'pet': true,
+             'pet': false,
              'linac': false,
+             'brachy': false,
+             'robot': false,
+             'urologyLaser': false,
+             'harmonic': false,
            },
        opd = opd ?? PD.opd.map((r) => List<dynamic>.from(r)).toList(),
        room = room ?? PD.room.map((r) => List<dynamic>.from(r)).toList(),
@@ -115,7 +119,17 @@ class PlanState {
 
   final String projectName, hospitalType;
   final int cityIdx;
-  final double beds, icu, apb, gest, opdd, surgd, bedd, alos, bor, gdcrShare, gdcrRate;
+  final double beds,
+      icu,
+      apb,
+      gest,
+      opdd,
+      surgd,
+      bedd,
+      alos,
+      bor,
+      gdcrShare,
+      gdcrRate;
   final double fsi, premiumFsi, gc, hgt, fh, lrate, landov;
   double get totalFsi => fsi + premiumFsi;
   final double prom, irc, irw, ten, mor, tax, infl, sinfl;
@@ -251,6 +265,40 @@ class PlanState {
                 .toList(),
           )
           .toList();
+      if (key == 'eq' &&
+          parsed.isNotEmpty &&
+          parsed.first.length > 1 &&
+          parsed.first[1] != PD.eq.first[1]) {
+        return fallback.map((row) => List<dynamic>.from(row)).toList();
+      }
+      if (key == 'fr' &&
+          parsed.isNotEmpty &&
+          (parsed.first.length < 6 ||
+              parsed.first.first != PD.fr.first.first)) {
+        return fallback.map((row) => List<dynamic>.from(row)).toList();
+      }
+      if (key == 'nm' &&
+          parsed.isNotEmpty &&
+          parsed.first.first == 'Nurse Call Consol') {
+        return [
+          ...fallback.map((row) => List<dynamic>.from(row)),
+          ...parsed.skip(8).map((row) => List<dynamic>.from(row)),
+        ];
+      }
+      if (key == 'pre' &&
+          parsed.isNotEmpty &&
+          parsed.first.first == 'Deposits & approvals') {
+        return [
+          ...fallback.map((row) => List<dynamic>.from(row)),
+          ...parsed.skip(4).map((row) => List<dynamic>.from(row)),
+        ];
+      }
+      if (key == 'ad' && parsed.length > 1 && parsed[1][0] != PD.ad[1][0]) {
+        return [
+          ...fallback.map((row) => List<dynamic>.from(row)),
+          ...parsed.skip(7).map((row) => List<dynamic>.from(row)),
+        ];
+      }
       if (key == 'staff') {
         for (final row in parsed) {
           if (row.length == 3) {
@@ -286,7 +334,10 @@ class PlanState {
       cityIdx: ((map['cityIdx'] as num?)?.toInt() ?? defaults.cityIdx)
           .clamp(0, 7)
           .toInt(),
-      hospitalType: map['hospitalType'] as String? ?? defaults.hospitalType,
+      hospitalType:
+          PD.hospitalTypes.any((type) => type[0] == map['hospitalType'])
+          ? map['hospitalType'] as String
+          : defaults.hospitalType,
       beds: number('beds', defaults.beds),
       icu: number('icu', defaults.icu),
       apb: number('apb', defaults.apb),

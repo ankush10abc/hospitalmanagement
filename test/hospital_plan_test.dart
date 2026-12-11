@@ -325,6 +325,49 @@ void main() {
       expect(ivfEquipment.length, lessThan(cardiacEquipment.length));
     });
 
+    test('single specialty controls services and workbook equipment', () {
+      final state = PlanState(hospitalType: 'single', specialty: 'gastro');
+      final services = PD.servicesForType(
+        state.hospitalType,
+        specialty: state.specialty,
+      );
+      final equipment = PD.equipmentForType(
+        state.hospitalType,
+        state.eq,
+        specialty: state.specialty,
+      );
+
+      expect(services, contains('ERCP'));
+      expect(services, contains('GI & Liver Surgery'));
+      expect(equipment.any((row) => row[5] == 'endoscopy'), isTrue);
+      expect(equipment.any((row) => row[5] == 'ot_general'), isTrue);
+      expect(equipment.any((row) => row[5] == 'ot_orthopaedics'), isFalse);
+      expect(
+        PD.serviceRestriction(
+          'linac',
+          hospitalType: state.hospitalType,
+          beds: state.beds,
+          specialty: state.specialty,
+        ),
+        isNotNull,
+      );
+      expect(
+        PD.serviceRestriction(
+          'linac',
+          hospitalType: state.hospitalType,
+          beds: state.beds,
+          specialty: 'oncology',
+        ),
+        isNull,
+      );
+      final result = M(state);
+      expect(result.eqAll.any((row) => row[1] == 'Gastroscope'), isTrue);
+      expect(result.eqAll.any((row) => row[1] == 'Ortho Drill & Saw'), isFalse);
+
+      final restored = PlanState.fromMap(state.toMap());
+      expect(restored.specialty, 'gastro');
+    });
+
     test('ICU bed inputs stay synchronized with census-bed distribution', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -525,6 +568,28 @@ void main() {
     expect(find.text('Services by hospital type'), findsOneWidget);
     expect(find.text('Advanced medical equipment'), findsOneWidget);
     expect(find.text('Assumptions and planning inputs'), findsOneWidget);
+
+    await tester.ensureVisible(typeField);
+    await tester.enterText(typeField, 'Single Specialty');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Single Specialty').last);
+    await tester.pumpAndSettle();
+
+    final specialtySelector = find.byKey(
+      const ValueKey('single-specialty-selector'),
+    );
+    await tester.ensureVisible(specialtySelector);
+    await tester.tap(specialtySelector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Neuro').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Clinical service profile · Single Specialty · Neuro'),
+      findsOneWidget,
+    );
+    expect(find.text('Neuro-intervention'), findsOneWidget);
+
     final surgeryAssumptions = tester.getTopLeft(
       find.text('Surgery volume and tariff assumptions'),
     );

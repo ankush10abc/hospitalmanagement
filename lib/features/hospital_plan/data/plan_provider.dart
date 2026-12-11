@@ -95,8 +95,7 @@ class PlanNotifier extends StateNotifier<PlanState> {
         .skip(1)
         .fold(
           0.0,
-          (totalShare, row) =>
-              totalShare + ((row[1] as num?)?.toDouble() ?? 0),
+          (totalShare, row) => totalShare + ((row[1] as num?)?.toDouble() ?? 0),
         );
     rooms[0][1] = icuShare;
     for (final row in rooms.skip(1)) {
@@ -121,6 +120,8 @@ class PlanNotifier extends StateNotifier<PlanState> {
 
   void setHospitalType(String t) =>
       state = _clearUnavailableServices(state.copyWith(hospitalType: t));
+  void setHospitalSpecialty(String specialty) =>
+      state = _clearUnavailableServices(state.copyWith(specialty: specialty));
   void setProjectName(String v) => state = state.copyWith(projectName: v);
 
   void setService(String k, bool v) {
@@ -129,6 +130,7 @@ class PlanNotifier extends StateNotifier<PlanState> {
               k,
               hospitalType: state.hospitalType,
               beds: state.beds,
+              specialty: state.specialty,
             ) !=
             null) {
       return;
@@ -144,6 +146,7 @@ class PlanNotifier extends StateNotifier<PlanState> {
             key,
             hospitalType: plan.hospitalType,
             beds: plan.beds,
+            specialty: plan.specialty,
           ) !=
           null) {
         selections[key] = false;

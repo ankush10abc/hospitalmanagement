@@ -5,6 +5,7 @@ class PlanState {
     this.projectName = 'Sunrise Multi Specialty Hospital',
     this.cityIdx = 1,
     this.hospitalType = 'multi',
+    this.specialty = 'orthopaedic',
     // SP params
     this.beds = 120,
     this.icu = 19.3752,
@@ -117,7 +118,7 @@ class PlanState {
        pre = pre ?? PD.pre.map((r) => List<dynamic>.from(r)).toList(),
        ott = ott ?? PD.ott.map((r) => List<dynamic>.from(r)).toList();
 
-  final String projectName, hospitalType;
+  final String projectName, hospitalType, specialty;
   final int cityIdx;
   final double beds,
       icu,
@@ -157,6 +158,7 @@ class PlanState {
     'projectName': projectName,
     'cityIdx': cityIdx,
     'hospitalType': hospitalType,
+    'specialty': specialty,
     'beds': beds,
     'icu': icu,
     'apb': apb,
@@ -338,6 +340,9 @@ class PlanState {
           PD.hospitalTypes.any((type) => type[0] == map['hospitalType'])
           ? map['hospitalType'] as String
           : defaults.hospitalType,
+      specialty: PD.singleSpecialties.any((type) => type[0] == map['specialty'])
+          ? map['specialty'] as String
+          : defaults.specialty,
       beds: number('beds', defaults.beds),
       icu: number('icu', defaults.icu),
       apb: number('apb', defaults.apb),
@@ -435,6 +440,7 @@ class PlanState {
   PlanState copyWith({
     String? projectName,
     String? hospitalType,
+    String? specialty,
     int? cityIdx,
     double? beds,
     double? icu,
@@ -523,6 +529,7 @@ class PlanState {
   }) => PlanState(
     projectName: projectName ?? this.projectName,
     hospitalType: hospitalType ?? this.hospitalType,
+    specialty: specialty ?? this.specialty,
     cityIdx: cityIdx ?? this.cityIdx,
     beds: beds ?? this.beds,
     icu: icu ?? this.icu,

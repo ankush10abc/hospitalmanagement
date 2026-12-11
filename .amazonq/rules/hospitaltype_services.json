@@ -1,0 +1,323 @@
+{
+  "version": "1.0",
+  "notes": {
+    "required": "true = pre-selected for this hospital type; false = optional upgrade",
+    "license": "AERB = radiation equipment licence; PCPNDT = ultrasound registration (India)",
+    "quantities": "Scale equipment quantities with bed count from the hospital plan model"
+  },
+  "base": {
+    "description": "Applies to every hospital type",
+    "services": [
+      { "id": "emergency", "name": "Emergency", "required": true },
+      { "id": "opd", "name": "OPD", "required": true },
+      { "id": "ipd", "name": "IPD", "required": true },
+      { "id": "operation_theatre", "name": "Operation Theatre", "required": true },
+      { "id": "icu", "name": "ICU", "required": true },
+      { "id": "radiology", "name": "Radiology", "required": true },
+      { "id": "laboratory", "name": "Laboratory", "required": true },
+      { "id": "pharmacy", "name": "Pharmacy", "required": true },
+      { "id": "ambulance", "name": "Ambulance", "required": true },
+      { "id": "dietetics", "name": "Dietetics", "required": true },
+      { "id": "physiotherapy", "name": "Physiotherapy", "required": true }
+    ],
+    "equipment": [
+      { "id": "digital_xray", "name": "Digital X-ray (DR)", "required": true, "license": "AERB" },
+      { "id": "portable_xray", "name": "Portable X-ray", "required": true, "license": "AERB" },
+      { "id": "usg_colour_doppler", "name": "Ultrasound / Colour Doppler", "required": true, "license": "PCPNDT" },
+      { "id": "ventilator", "name": "Ventilators", "required": true },
+      { "id": "multipara_monitor", "name": "Multipara Monitors", "required": true },
+      { "id": "defibrillator", "name": "Defibrillators", "required": true },
+      { "id": "crash_cart", "name": "Crash Carts", "required": true },
+      { "id": "infusion_pump", "name": "Infusion Pumps", "required": true },
+      { "id": "syringe_pump", "name": "Syringe Pumps", "required": true },
+      { "id": "anaesthesia_workstation", "name": "Anaesthesia Workstations", "required": true },
+      { "id": "ot_table_lights", "name": "OT Tables & Lights", "required": true },
+      { "id": "ecg", "name": "ECG Machine", "required": true },
+      { "id": "abg_analyser", "name": "ABG Analyser", "required": true },
+      { "id": "lab_analysers", "name": "Lab Analysers (Biochemistry, Haematology)", "required": true },
+      { "id": "cssd_autoclave", "name": "CSSD Autoclaves", "required": true },
+      { "id": "medical_gas_pipeline", "name": "Medical Gas Pipeline", "required": true },
+      { "id": "als_ambulance", "name": "ALS Ambulance", "required": true }
+    ]
+  },
+  "hospitalTypes": [
+    {
+      "id": "multispeciality",
+      "name": "Multispeciality",
+      "requiresSpecialty": false,
+      "services": [
+        { "id": "emergency_trauma", "name": "24x7 Emergency & Trauma", "required": true },
+        { "id": "general_medicine", "name": "General Medicine", "required": true },
+        { "id": "general_lap_surgery", "name": "General & Laparoscopic Surgery", "required": true },
+        { "id": "cardiology_cardiac_surgery", "name": "Cardiology & Cardiac Surgery", "required": true },
+        { "id": "neurology_neurosurgery", "name": "Neurology & Neurosurgery", "required": true },
+        { "id": "orthopaedics", "name": "Orthopaedics & Joint Replacement", "required": true },
+        { "id": "gastro_gi_surgery", "name": "Gastroenterology & GI Surgery", "required": true },
+        { "id": "nephrology_dialysis", "name": "Nephrology & Dialysis", "required": true },
+        { "id": "urology", "name": "Urology", "required": true },
+        { "id": "oncology", "name": "Oncology", "required": true },
+        { "id": "pulmonology", "name": "Pulmonology", "required": true },
+        { "id": "obstetrics_gynaecology", "name": "Obstetrics & Gynaecology", "required": true },
+        { "id": "paediatrics_neonatology", "name": "Paediatrics & Neonatology", "required": true },
+        { "id": "ent", "name": "ENT", "required": true },
+        { "id": "ophthalmology", "name": "Ophthalmology", "required": true },
+        { "id": "dermatology", "name": "Dermatology", "required": true },
+        { "id": "psychiatry", "name": "Psychiatry", "required": true },
+        { "id": "critical_care", "name": "Critical Care (ICU, CCU, NICU, PICU, HDU)", "required": true },
+        { "id": "rehab", "name": "Physiotherapy & Rehabilitation", "required": true },
+        { "id": "health_checkup", "name": "Health Check-ups", "required": true },
+        { "id": "blood_bank", "name": "Blood Bank", "required": true }
+      ],
+      "equipment": [
+        { "id": "mri", "name": "MRI", "spec": "1.5T (3T for tertiary)", "required": true },
+        { "id": "ct_scan", "name": "CT Scan", "spec": "128-slice", "required": true, "license": "AERB" },
+        { "id": "cath_lab", "name": "Cath Lab", "spec": "1 unit, flat-panel", "required": true, "license": "AERB" },
+        { "id": "echo", "name": "2D Echo / TEE", "required": true, "license": "PCPNDT" },
+        { "id": "mammography", "name": "Mammography", "required": true, "license": "AERB" },
+        { "id": "c_arm", "name": "C-Arm", "required": true, "license": "AERB" },
+        { "id": "modular_ot", "name": "Modular OT (Laminar Flow)", "required": true },
+        { "id": "laparoscopy_tower", "name": "Laparoscopy Tower", "required": true },
+        { "id": "endoscopy", "name": "Endoscopy / Colonoscopy Suite", "required": true },
+        { "id": "dialysis", "name": "Dialysis Machines + RO Plant", "required": true },
+        { "id": "tmt_holter", "name": "TMT / Holter", "required": true },
+        { "id": "pft", "name": "PFT Machine", "required": true },
+        { "id": "eeg_emg_ncv", "name": "EEG / EMG / NCV", "required": true },
+        { "id": "nicu_setup", "name": "NICU Level III Set-up", "required": true },
+        { "id": "fetal_monitor", "name": "Fetal Monitor (CTG)", "required": true },
+        { "id": "blood_bank_equipment", "name": "Blood Bank Equipment", "required": true },
+        { "id": "heart_lung_machine", "name": "Heart-Lung Machine", "required": false },
+        { "id": "iabp", "name": "IABP", "required": false },
+        { "id": "ecmo", "name": "ECMO", "required": false },
+        { "id": "hybrid_ot", "name": "Hybrid OT", "required": false },
+        { "id": "lithotripsy", "name": "Lithotripsy (ESWL)", "required": false },
+        { "id": "neuro_navigation", "name": "Neuro-navigation", "required": false },
+        { "id": "ot_microscope", "name": "OT Microscope", "required": false },
+        { "id": "dexa", "name": "DEXA (Bone Densitometry)", "required": false, "license": "AERB" },
+        { "id": "pet_ct", "name": "PET-CT", "required": false, "license": "AERB" },
+        { "id": "linac", "name": "LINAC", "required": false, "license": "AERB" }
+      ]
+    },
+    {
+      "id": "single_speciality",
+      "name": "Single Speciality",
+      "requiresSpecialty": true,
+      "services": [],
+      "equipment": [
+        { "id": "blood_storage_unit", "name": "Blood Storage Unit", "required": true }
+      ],
+      "specialties": [
+        {
+          "id": "orthopaedic",
+          "name": "Orthopaedic",
+          "services": [
+            { "id": "joint_replacement", "name": "Joint Replacement", "required": true },
+            { "id": "arthroscopy", "name": "Arthroscopy", "required": true },
+            { "id": "spine_surgery", "name": "Spine Surgery", "required": true },
+            { "id": "trauma", "name": "Trauma", "required": true },
+            { "id": "sports_medicine", "name": "Sports Medicine", "required": true }
+          ],
+          "equipment": [
+            { "id": "mri", "name": "MRI", "spec": "1.5T", "required": true },
+            { "id": "ct_scan", "name": "CT Scan", "required": true, "license": "AERB" },
+            { "id": "c_arm", "name": "C-Arm", "required": true, "license": "AERB" },
+            { "id": "arthroscopy_tower", "name": "Arthroscopy Tower", "required": true },
+            { "id": "dexa", "name": "DEXA (Bone Densitometry)", "required": true, "license": "AERB" },
+            { "id": "modular_ot", "name": "Modular OT (Laminar Flow)", "required": true },
+            { "id": "ortho_power_tools", "name": "Orthopaedic Power Tools", "required": true },
+            { "id": "ortho_navigation_robot", "name": "Navigation / Robotic System", "required": false }
+          ]
+        },
+        {
+          "id": "neuro",
+          "name": "Neuro",
+          "services": [
+            { "id": "neurology", "name": "Neurology", "required": true },
+            { "id": "neurosurgery", "name": "Neurosurgery", "required": true },
+            { "id": "stroke_unit", "name": "Stroke Unit", "required": true },
+            { "id": "spine_surgery", "name": "Spine Surgery", "required": true },
+            { "id": "neuro_intervention", "name": "Neuro-intervention", "required": true }
+          ],
+          "equipment": [
+            { "id": "mri", "name": "MRI", "spec": "3T", "required": true },
+            { "id": "ct_scan", "name": "CT Scan", "required": true, "license": "AERB" },
+            { "id": "dsa_biplane", "name": "DSA (Biplane Cath Lab)", "required": true, "license": "AERB" },
+            { "id": "neuro_navigation", "name": "Neuro-navigation", "required": true },
+            { "id": "ot_microscope", "name": "OT Microscope", "required": true },
+            { "id": "eeg_emg_ncv", "name": "EEG / EMG / NCV", "required": true },
+            { "id": "c_arm", "name": "C-Arm", "required": true, "license": "AERB" }
+          ]
+        },
+        {
+          "id": "oncology",
+          "name": "Oncology",
+          "services": [
+            { "id": "medical_oncology", "name": "Medical Oncology", "required": true },
+            { "id": "surgical_oncology", "name": "Surgical Oncology", "required": true },
+            { "id": "radiation_oncology", "name": "Radiation Oncology", "required": true },
+            { "id": "chemo_daycare", "name": "Chemotherapy Daycare", "required": true },
+            { "id": "haemato_oncology", "name": "Haemato-oncology", "required": false }
+          ],
+          "equipment": [
+            { "id": "pet_ct", "name": "PET-CT", "required": true, "license": "AERB" },
+            { "id": "ct_simulator", "name": "CT Simulator", "required": true, "license": "AERB" },
+            { "id": "linac", "name": "LINAC", "required": true, "license": "AERB" },
+            { "id": "brachytherapy", "name": "Brachytherapy", "required": true, "license": "AERB" },
+            { "id": "mri", "name": "MRI", "spec": "1.5T", "required": true },
+            { "id": "mammography", "name": "Mammography", "required": true, "license": "AERB" },
+            { "id": "biosafety_cabinet", "name": "Biosafety Cabinet (Chemo Prep)", "required": true }
+          ]
+        },
+        {
+          "id": "nephro_urology",
+          "name": "Nephro-Urology",
+          "services": [
+            { "id": "dialysis", "name": "Dialysis", "required": true },
+            { "id": "kidney_transplant", "name": "Kidney Transplant", "required": false },
+            { "id": "endo_urology", "name": "Endo-urology", "required": true },
+            { "id": "stone_care", "name": "Stone Treatment", "required": true }
+          ],
+          "equipment": [
+            { "id": "dialysis", "name": "Dialysis Machines + RO Plant", "required": true },
+            { "id": "lithotripsy", "name": "Lithotripsy (ESWL)", "required": true },
+            { "id": "uro_endoscopy", "name": "Uro-endoscopy Set", "required": true },
+            { "id": "holmium_laser", "name": "Holmium Laser", "required": true },
+            { "id": "ct_scan", "name": "CT Scan", "required": true, "license": "AERB" },
+            { "id": "c_arm", "name": "C-Arm", "required": true, "license": "AERB" }
+          ]
+        },
+        {
+          "id": "gastro",
+          "name": "Gastroenterology",
+          "services": [
+            { "id": "gi_medicine", "name": "GI Medicine", "required": true },
+            { "id": "gi_liver_surgery", "name": "GI & Liver Surgery", "required": true },
+            { "id": "endoscopy_service", "name": "Endoscopy", "required": true },
+            { "id": "ercp_service", "name": "ERCP", "required": true },
+            { "id": "liver_transplant", "name": "Liver Transplant", "required": false }
+          ],
+          "equipment": [
+            { "id": "endoscopy", "name": "Endoscopy / Colonoscopy Suite", "required": true },
+            { "id": "ercp_fluoroscopy", "name": "ERCP with Fluoroscopy", "required": true, "license": "AERB" },
+            { "id": "eus", "name": "Endoscopic Ultrasound (EUS)", "required": true },
+            { "id": "fibroscan", "name": "Fibroscan", "required": true },
+            { "id": "laparoscopy_tower", "name": "Laparoscopy Tower", "required": true },
+            { "id": "ct_scan", "name": "CT Scan", "required": true, "license": "AERB" },
+            { "id": "mri", "name": "MRI", "spec": "1.5T", "required": true }
+          ]
+        },
+        {
+          "id": "eye",
+          "name": "Eye",
+          "services": [
+            { "id": "cataract", "name": "Cataract", "required": true },
+            { "id": "retina", "name": "Retina", "required": true },
+            { "id": "cornea", "name": "Cornea", "required": true },
+            { "id": "glaucoma", "name": "Glaucoma", "required": true },
+            { "id": "lasik", "name": "LASIK / Refractive", "required": false }
+          ],
+          "equipment": [
+            { "id": "phaco", "name": "Phacoemulsification System", "required": true },
+            { "id": "ot_microscope", "name": "OT Microscope", "required": true },
+            { "id": "oct", "name": "OCT", "required": true },
+            { "id": "fundus_camera", "name": "Fundus Camera", "required": true },
+            { "id": "perimeter", "name": "Perimeter", "required": true },
+            { "id": "yag_laser", "name": "YAG Laser", "required": true },
+            { "id": "excimer_laser", "name": "Excimer Laser", "required": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cardiac",
+      "name": "Cardiac",
+      "requiresSpecialty": false,
+      "services": [
+        { "id": "cardiac_emergency", "name": "24x7 Cardiac Emergency / Chest Pain Unit", "required": true },
+        { "id": "clinical_cardiology", "name": "Clinical Cardiology OPD", "required": true },
+        { "id": "non_invasive_cardiology", "name": "Non-invasive Cardiology (ECG, Echo, TMT, Holter, ABPM)", "required": true },
+        { "id": "interventional_cardiology", "name": "Interventional Cardiology (Angiography, Angioplasty, Pacemaker/ICD/CRT)", "required": true },
+        { "id": "electrophysiology", "name": "Electrophysiology & Ablation", "required": true },
+        { "id": "ctvs", "name": "Cardiothoracic & Vascular Surgery (CABG, Valve Surgery)", "required": true },
+        { "id": "endovascular", "name": "Endovascular Surgery", "required": true },
+        { "id": "heart_failure_clinic", "name": "Heart Failure Clinic", "required": true },
+        { "id": "cardiac_anaesthesia", "name": "Cardiac Anaesthesia", "required": true },
+        { "id": "cardiac_critical_care", "name": "CCU / ICCU / CTVS ICU", "required": true },
+        { "id": "cardiac_rehab", "name": "Cardiac Rehabilitation", "required": true },
+        { "id": "preventive_cardiology", "name": "Preventive Cardiology", "required": true },
+        { "id": "blood_bank", "name": "Blood Bank", "required": true },
+        { "id": "paediatric_cardiology", "name": "Paediatric Cardiology", "required": false }
+      ],
+      "equipment": [
+        { "id": "cath_lab", "name": "Cath Lab", "spec": "1-2 units", "required": true, "license": "AERB" },
+        { "id": "ct_scan", "name": "CT Scan", "spec": "128/256-slice (CT Angiography)", "required": true, "license": "AERB" },
+        { "id": "ep_3d_mapping", "name": "EP Recording & 3D Mapping System", "required": true },
+        { "id": "echo", "name": "2D/3D Echo + TEE", "required": true, "license": "PCPNDT" },
+        { "id": "tmt_holter", "name": "TMT / Holter", "required": true },
+        { "id": "abpm", "name": "ABPM", "required": true },
+        { "id": "heart_lung_machine", "name": "Heart-Lung Machine", "required": true },
+        { "id": "iabp", "name": "IABP", "required": true },
+        { "id": "ecmo", "name": "ECMO", "required": true },
+        { "id": "act_machine", "name": "ACT Machine", "required": true },
+        { "id": "cell_saver", "name": "Cell Saver", "required": true },
+        { "id": "cardiac_ot", "name": "Cardiac OT (Laminar Flow)", "required": true },
+        { "id": "c_arm", "name": "C-Arm", "required": true, "license": "AERB" },
+        { "id": "temporary_pacemaker", "name": "Temporary Pacemakers", "required": true },
+        { "id": "blood_bank_equipment", "name": "Blood Bank Equipment", "required": true },
+        { "id": "biplane_cath_lab", "name": "Biplane Cath Lab", "required": false, "license": "AERB" },
+        { "id": "mri", "name": "MRI (Cardiac)", "spec": "1.5T", "required": false },
+        { "id": "hybrid_ot", "name": "Hybrid OT", "required": false },
+        { "id": "ivus_ffr_oct", "name": "IVUS / FFR / OCT", "required": false },
+        { "id": "dialysis", "name": "Dialysis Machines", "required": false }
+      ]
+    },
+    {
+      "id": "women_child",
+      "name": "Women & Child",
+      "requiresSpecialty": false,
+      "services": [
+        { "id": "obstetrics", "name": "Obstetrics (Normal & C-section, High-risk Pregnancy)", "required": true },
+        { "id": "labour_delivery", "name": "Labour & Delivery (LDR Suites)", "required": true },
+        { "id": "fetal_medicine", "name": "Fetal Medicine", "required": true },
+        { "id": "gynaecology", "name": "Gynaecology (Laparoscopic, Hysteroscopic)", "required": true },
+        { "id": "breast_clinic", "name": "Breast Clinic", "required": true },
+        { "id": "paediatrics", "name": "Paediatrics", "required": true },
+        { "id": "neonatology", "name": "Neonatology (NICU Level II/III)", "required": true },
+        { "id": "picu", "name": "PICU", "required": true },
+        { "id": "paediatric_surgery", "name": "Paediatric Surgery", "required": true },
+        { "id": "vaccination", "name": "Vaccination & Well-baby Clinic", "required": true },
+        { "id": "lactation_antenatal", "name": "Lactation & Antenatal Classes", "required": true },
+        { "id": "obs_paeds_emergency", "name": "24x7 Obstetric & Paediatric Emergency", "required": true },
+        { "id": "blood_bank", "name": "Blood Bank", "required": true },
+        { "id": "ivf_fertility", "name": "Fertility & IVF", "required": false },
+        { "id": "gynae_oncology", "name": "Gynae-oncology", "required": false }
+      ],
+      "equipment": [
+        { "id": "usg_3d_4d", "name": "Ultrasound 3D/4D + Colour Doppler", "spec": "Multiple units", "required": true, "license": "PCPNDT" },
+        { "id": "fetal_monitor", "name": "Fetal Monitor (CTG)", "required": true },
+        { "id": "ldr_bed", "name": "LDR Beds", "required": true },
+        { "id": "delivery_table", "name": "Delivery Tables", "required": true },
+        { "id": "radiant_warmer", "name": "Infant Radiant Warmers", "required": true },
+        { "id": "incubator", "name": "Incubators", "required": true },
+        { "id": "transport_incubator", "name": "Transport Incubator", "required": true },
+        { "id": "phototherapy", "name": "Phototherapy Units", "required": true },
+        { "id": "neonatal_ventilator", "name": "Neonatal Ventilators", "required": true },
+        { "id": "cpap_hfnc", "name": "CPAP / HFNC", "required": true },
+        { "id": "bilirubinometer", "name": "Bilirubinometer", "required": true },
+        { "id": "nicu_setup", "name": "NICU Level III Set-up", "required": true },
+        { "id": "paeds_fetal_echo", "name": "Fetal & Paediatric Echo", "required": true, "license": "PCPNDT" },
+        { "id": "mammography", "name": "Mammography", "required": true, "license": "AERB" },
+        { "id": "laparoscopy_tower", "name": "Laparoscopy Tower", "required": true },
+        { "id": "hysteroscopy_tower", "name": "Hysteroscopy Tower", "required": true },
+        { "id": "colposcope", "name": "Colposcope", "required": true },
+        { "id": "blood_bank_equipment", "name": "Blood Bank Equipment", "required": true },
+        { "id": "ct_scan", "name": "CT Scan", "spec": "Low-dose", "required": false, "license": "AERB" },
+        { "id": "mri", "name": "MRI", "spec": "1.5T", "required": false },
+        { "id": "c_arm", "name": "C-Arm", "required": false, "license": "AERB" },
+        { "id": "endoscopy", "name": "Paediatric Endoscopy", "required": false },
+        { "id": "dialysis", "name": "Dialysis Machines", "required": false },
+        { "id": "ecmo", "name": "Neonatal ECMO", "required": false },
+        { "id": "ivf_lab", "name": "IVF Lab (ICSI Workstation, Incubators, Cryo)", "required": false }
+      ]
+    }
+  ]
+}

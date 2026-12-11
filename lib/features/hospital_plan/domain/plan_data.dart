@@ -229,92 +229,136 @@ class PD {
     ['day', 'Day Care'],
   ];
 
+  static const singleSpecialties = [
+    ['orthopaedic', 'Orthopaedic'],
+    ['neuro', 'Neuro'],
+    ['oncology', 'Oncology'],
+    ['nephro_urology', 'Nephro-Urology'],
+    ['gastro', 'Gastroenterology'],
+    ['eye', 'Eye'],
+  ];
+
   static const serviceGroups = <String, List<String>>{
     'multi': [
-      'Emergency & trauma',
+      '24x7 Emergency & Trauma',
+      'General Medicine',
+      'General & Laparoscopic Surgery',
+      'Cardiology & Cardiac Surgery',
+      'Neurology & Neurosurgery',
+      'Orthopaedics & Joint Replacement',
+      'Gastroenterology & GI Surgery',
+      'Nephrology & Dialysis',
+      'Urology',
+      'Oncology',
+      'Pulmonology',
+      'Obstetrics & Gynaecology',
+      'Paediatrics & Neonatology',
+      'ENT',
+      'Ophthalmology',
+      'Dermatology',
+      'Psychiatry',
+      'Critical Care (ICU, CCU, NICU, PICU, HDU)',
+      'Physiotherapy & Rehabilitation',
+      'Health Check-ups',
+      'Blood Bank',
       'Radiology & imaging',
       'OPD clinics',
-      'Dialysis',
-      'Chemotherapy',
-      'Endoscopy',
       'Day care & procedures',
-      'Physiotherapy',
-      'ICU / HDU',
-      'NICU',
-      'Cath lab',
-      'Mother & child care',
       'Operating theatres',
       'Inpatient wards',
-      'Laboratory & blood bank',
+      'Laboratory',
+      'Pharmacy',
       'CSSD',
     ],
     'single': [
       'Emergency & trauma',
+      'OPD',
+      'IPD',
+      'Operation Theatre',
+      'ICU / HDU',
       'Radiology & imaging',
-      'OPD clinics',
+      'Laboratory',
+      'Pharmacy',
       'Day care & procedures',
       'Physiotherapy',
-      'ICU / HDU',
-      'Operating theatres',
       'Recovery',
-      'Inpatient wards',
-      'Laboratory & blood bank',
+      'Blood storage',
       'CSSD',
     ],
     'super': [
-      'Emergency & trauma',
-      'Radiology & imaging',
-      'OPD clinics',
+      '24x7 Emergency & Trauma',
+      'Advanced speciality OPD clinics',
+      'Advanced Radiology & imaging',
+      'Cardiology & cardiac surgery',
+      'Neurology & neurosurgery',
+      'Advanced orthopaedics',
+      'Gastroenterology & GI surgery',
+      'Nephrology & dialysis',
+      'Urology',
+      'Medical, surgical & radiation oncology',
+      'Obstetrics & gynaecology',
+      'Paediatrics & neonatology',
+      'Pulmonology',
       'Dialysis',
       'Chemotherapy',
       'Endoscopy',
+      'Nuclear medicine',
+      'PET imaging',
       'Day care & procedures',
       'Physiotherapy',
-      'ICU / HDU',
-      'NICU',
       'Cath lab',
-      'Mother & child care',
-      'Radiation oncology',
-      'Nuclear medicine',
-      'Speciality operating theatres',
+      'Critical care (ICU, CCU, NICU, PICU, HDU)',
+      'Speciality operating theatres & hybrid OT',
       'Inpatient wards',
       'Laboratory & blood bank',
+      'Pharmacy',
       'CSSD',
     ],
     'onco': [
       'Emergency & trauma',
       'Radiology & imaging',
-      'Oncology OPD',
-      'Chemotherapy',
-      'Radiation oncology',
+      'Medical Oncology',
+      'Surgical Oncology',
+      'Radiation Oncology',
+      'Chemotherapy Daycare',
+      'Haemato-oncology',
       'Nuclear medicine',
       'Endoscopy',
-      'ICU / HDU',
       'Oncology operating theatres',
+      'Critical Care (ICU / HDU)',
       'Recovery',
       'Inpatient wards',
       'Laboratory & blood bank',
       'CSSD',
     ],
     'cardiac': [
-      'Emergency & trauma',
-      'Radiology & imaging',
-      'Cardiology OPD & diagnostics',
-      'Cath lab',
-      'Cardiac operating theatre',
-      'ICU / HDU',
-      'Recovery',
-      'Inpatient wards',
-      'Laboratory & blood bank',
-      'CSSD',
+      '24x7 Cardiac Emergency / Chest Pain Unit',
+      'Clinical Cardiology OPD',
+      'Non-invasive Cardiology (ECG, Echo, TMT, Holter, ABPM)',
+      'Interventional Cardiology (Angiography, Angioplasty, Pacemaker/ICD/CRT)',
+      'Electrophysiology & Ablation',
+      'Cardiothoracic & Vascular Surgery (CABG, Valve Surgery)',
+      'Endovascular Surgery',
+      'Heart Failure Clinic',
+      'Cardiac Anaesthesia',
+      'CCU / ICCU / CTVS ICU',
+      'Cardiac Rehabilitation',
+      'Preventive Cardiology',
+      'Blood Bank',
+      'Paediatric Cardiology',
     ],
     'ortho': [
       'Emergency & trauma',
+      'Orthopaedic OPD',
+      'Joint Replacement',
+      'Arthroscopy',
+      'Spine Surgery',
+      'Trauma',
+      'Sports Medicine',
+      'Orthopaedic operating theatres',
+      'Critical Care (ICU / HDU)',
       'Radiology & imaging',
-      'Orthopaedic services',
-      'Physiotherapy',
-      'ICU / HDU',
-      'Orthopaedic operating theatre',
+      'Physiotherapy & Rehabilitation',
       'Recovery',
       'Inpatient wards',
       'Laboratory & blood bank',
@@ -322,11 +366,21 @@ class PD {
     ],
     'wc': [
       'Emergency & trauma',
+      'Obstetrics (Normal & C-section, High-risk Pregnancy)',
+      'Labour & Delivery (LDR Suites)',
+      'Fetal Medicine',
+      'Gynaecology (Laparoscopic, Hysteroscopic)',
+      'Breast Clinic',
+      'Paediatrics',
+      'Neonatology (NICU Level II/III)',
+      'PICU',
+      'Paediatric Surgery',
+      'Vaccination & Well-baby Clinic',
+      'Lactation & Antenatal Classes',
+      '24x7 Obstetric & Paediatric Emergency',
+      'Fertility & IVF',
+      'Gynae-oncology',
       'Radiology & imaging',
-      'Gynaecology OPD',
-      'Mother & child care',
-      'NICU',
-      'ICU / HDU',
       'Operating theatres',
       'Recovery',
       'Inpatient wards',
@@ -335,30 +389,110 @@ class PD {
     ],
     'ivf': [
       'Fertility assessment',
-      'Ultrasound',
-      'Gynaecology OPD',
-      'Day care',
-      'Laboratory services',
+      'Fertility counselling',
+      'Reproductive medicine / infertility OPD',
+      'Ovulation induction',
+      'Ultrasound & follicular monitoring',
+      'IVF / ICSI',
+      'Embryology laboratory',
+      'Andrology laboratory',
+      'Embryo transfer',
+      'Cryopreservation & cryostorage',
+      'Day care & recovery',
     ],
     'diag': [
-      'Radiology & imaging',
-      'OPD diagnostics',
-      'Laboratory & blood bank',
+      'Diagnostic Radiology',
+      'CT & MRI imaging',
+      'Ultrasound & Colour Doppler',
+      'Mammography & bone densitometry',
+      'Laboratory diagnostics',
+      'Cardiac diagnostics (ECG, Echo, TMT, Holter)',
+      'Sample collection & phlebotomy',
+      'Preventive health check-ups',
     ],
     'day': [
       'Emergency & trauma',
-      'Radiology & imaging',
       'OPD clinics',
       'Dialysis',
       'Chemotherapy',
       'Endoscopy',
-      'Day care & procedures',
-      'Physiotherapy',
-      'Procedure rooms',
+      'Day surgery & procedures',
+      'Minor operating theatre',
+      'Infusion therapy',
+      'Day dialysis',
+      'Day chemotherapy',
+      'Day endoscopy',
+      'Physiotherapy & rehabilitation',
+      'Diagnostic imaging',
       'Recovery',
-      'Laboratory & blood bank',
+      'Laboratory',
+      'Pharmacy',
       'CSSD',
     ],
+  };
+
+  static const singleSpecialtyServices = <String, List<String>>{
+    'orthopaedic': [
+      'Joint Replacement',
+      'Arthroscopy',
+      'Spine Surgery',
+      'Trauma',
+      'Sports Medicine',
+    ],
+    'neuro': [
+      'Neurology',
+      'Neurosurgery',
+      'Stroke Unit',
+      'Spine Surgery',
+      'Neuro-intervention',
+    ],
+    'oncology': [
+      'Medical Oncology',
+      'Surgical Oncology',
+      'Radiation Oncology',
+      'Chemotherapy Daycare',
+      'Haemato-oncology',
+    ],
+    'nephro_urology': [
+      'Nephrology',
+      'Dialysis',
+      'Kidney Transplant',
+      'Endo-urology',
+      'Stone Treatment',
+    ],
+    'gastro': [
+      'GI Medicine',
+      'GI & Liver Surgery',
+      'Endoscopy',
+      'ERCP',
+      'Liver Transplant',
+    ],
+    'eye': ['Cataract', 'Retina', 'Cornea', 'Glaucoma', 'LASIK / Refractive'],
+  };
+
+  static const singleSpecialtyEquipmentGroups = <String, Set<String>>{
+    'orthopaedic': {'radiology', 'daycare', 'ot_core', 'ot_orthopaedics'},
+    'neuro': {'radiology', 'neurology', 'ot_core', 'ot_neurology'},
+    'oncology': {
+      'radiology',
+      'oncology_opd',
+      'chemotherapy',
+      'daycare',
+      'endoscopy',
+      'icu',
+      'ot_core',
+      'ot_oncology',
+      'ot_general',
+    },
+    'nephro_urology': {
+      'radiology',
+      'dialysis',
+      'urology',
+      'ot_core',
+      'ot_urology',
+    },
+    'gastro': {'radiology', 'endoscopy', 'ot_core', 'ot_general'},
+    'eye': {'radiology', 'ophthalmology', 'ot_core', 'ot_ophthalmology'},
   };
 
   static const equipmentGroupsByType = <String, Set<String>>{
@@ -534,17 +668,33 @@ class PD {
   static String hospitalTypeName(String key) =>
       hospitalTypes.firstWhere((type) => type[0] == key)[1];
 
+  static String singleSpecialtyName(String key) =>
+      singleSpecialties.firstWhere((specialty) => specialty[0] == key)[1];
+
   static List<List<dynamic>> equipmentForType(
     String hospitalType,
-    List<List<dynamic>> equipment,
-  ) {
-    final groups =
-        equipmentGroupsByType[hospitalType] ?? equipmentGroupsByType['multi']!;
+    List<List<dynamic>> equipment, {
+    String specialty = 'orthopaedic',
+  }) {
+    final groups = {
+      ...(equipmentGroupsByType[hospitalType] ??
+          equipmentGroupsByType['multi']!),
+      if (hospitalType == 'single')
+        ...?singleSpecialtyEquipmentGroups[specialty],
+    };
     return equipment.where((row) {
       if (row.length < 6) return true;
       return row[5] == 'general' || groups.contains(row[5]);
     }).toList();
   }
+
+  static List<String> servicesForType(
+    String hospitalType, {
+    String specialty = 'orthopaedic',
+  }) => [
+    ...?serviceGroups[hospitalType],
+    if (hospitalType == 'single') ...?singleSpecialtyServices[specialty],
+  ];
 
   static List<List<dynamic>> infrastructureForType(
     String hospitalType, {
@@ -659,6 +809,7 @@ class PD {
     String key, {
     required String hospitalType,
     required double beds,
+    String specialty = 'orthopaedic',
   }) {
     switch (key) {
       case 'mri':
@@ -699,19 +850,23 @@ class PD {
             : 'Workbook base case: 100+ bed multi/super/oncology/diagnostic';
       case 'linac':
         return ['onco', 'super'].contains(hospitalType) ||
+                (hospitalType == 'single' && specialty == 'oncology') ||
                 (hospitalType == 'multi' && beds >= 200)
             ? null
             : 'Only oncology/super (or 200+ bed multi)';
       case 'brachy':
-        return ['onco', 'super'].contains(hospitalType)
+        return ['onco', 'super'].contains(hospitalType) ||
+                (hospitalType == 'single' && specialty == 'oncology')
             ? null
             : 'Only oncology or super-speciality';
       case 'robot':
-        return ['multi', 'super'].contains(hospitalType)
+        return ['multi', 'super'].contains(hospitalType) ||
+                (hospitalType == 'single' && specialty == 'orthopaedic')
             ? null
             : 'Only multi-speciality or super-speciality';
       case 'urologyLaser':
-        return ['multi', 'single', 'super'].contains(hospitalType)
+        return ['multi', 'super'].contains(hospitalType) ||
+                (hospitalType == 'single' && specialty == 'nephro_urology')
             ? null
             : 'Only a urology-capable hospital type';
       case 'harmonic':

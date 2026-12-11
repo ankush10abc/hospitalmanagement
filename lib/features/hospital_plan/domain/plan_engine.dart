@@ -35,7 +35,12 @@ class M {
 
     bool serviceSelected(String key) =>
         s.sel[key] == true &&
-        PD.serviceRestriction(key, hospitalType: s.hospitalType, beds: b) ==
+        PD.serviceRestriction(
+              key,
+              hospitalType: s.hospitalType,
+              beds: b,
+              specialty: s.specialty,
+            ) ==
             null;
 
     bool act(String name) {
@@ -176,7 +181,11 @@ class M {
             (PD.workbookConstructionLabourCess + PD.workbookConstructionGst);
 
     // Equipment
-    final catalog = PD.equipmentForType(s.hospitalType, s.eq);
+    final catalog = PD.equipmentForType(
+      s.hospitalType,
+      s.eq,
+      specialty: s.specialty,
+    );
     final cat = catalog.map((r) {
       final basis = r[3] as String;
       final factor = _n(r[4]);

@@ -140,6 +140,46 @@ class TabSetup extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (s.hospitalType == 'single')
+                SizedBox(
+                  width: 200,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Single-specialty focus',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF5D7078),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      DropdownButtonFormField<String>(
+                        key: const ValueKey('single-specialty-selector'),
+                        initialValue: s.specialty,
+                        isDense: true,
+                        isExpanded: true,
+                        decoration: inputDecoration,
+                        items: PD.singleSpecialties
+                            .map(
+                              (specialty) => DropdownMenuItem(
+                                value: specialty[0],
+                                child: Text(
+                                  specialty[1],
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (specialty) {
+                          if (specialty != null) {
+                            n.setHospitalSpecialty(specialty);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
 
@@ -462,12 +502,15 @@ class _ServicesWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(planProvider);
-    final services = PD.serviceGroups[s.hospitalType] ?? const <String>[];
+    final services = PD.servicesForType(s.hospitalType, specialty: s.specialty);
+    final profile = s.hospitalType == 'single'
+        ? '${PD.hospitalTypeName(s.hospitalType)} · ${PD.singleSpecialtyName(s.specialty)}'
+        : PD.hospitalTypeName(s.hospitalType);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Clinical service profile · ${PD.hospitalTypeName(s.hospitalType)}',
+          'Clinical service profile · $profile',
           style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
         ),
         Wrap(
@@ -530,7 +573,7 @@ class _AdvancedEquipmentWidgetState
         ),
         const SizedBox(height: 6),
         Text(
-          '${PD.hospitalTypeName(s.hospitalType)} · ${equipment.length} included equipment items',
+          '${s.hospitalType == 'single' ? '${PD.hospitalTypeName(s.hospitalType)} · ${PD.singleSpecialtyName(s.specialty)}' : PD.hospitalTypeName(s.hospitalType)} · ${equipment.length} included equipment items',
           style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
         ),
         if (equipment.isEmpty && query.isNotEmpty)
@@ -579,6 +622,7 @@ class _AdvancedEquipmentWidgetState
             key,
             hospitalType: s.hospitalType,
             beds: s.beds,
+            specialty: s.specialty,
           );
           final allowed = restriction == null;
           return Opacity(

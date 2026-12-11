@@ -56,6 +56,7 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
                   entry.key,
                   hospitalType: state.hospitalType,
                   beds: state.beds,
+                  specialty: state.specialty,
                 ) ==
                 null,
       )
@@ -183,7 +184,10 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
       title: 'Hospital-type service profile',
       headers: const ['Service', 'Profile'],
       rows: [
-        for (final service in PD.serviceGroups[state.hospitalType] ?? const [])
+        for (final service in PD.servicesForType(
+          state.hospitalType,
+          specialty: state.specialty,
+        ))
           [service, 'Included for ${PD.hospitalTypeName(state.hospitalType)}'],
       ],
     ),

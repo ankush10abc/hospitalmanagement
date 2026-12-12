@@ -6,7 +6,6 @@ class PlanState {
     this.cityIdx = 1,
     this.hospitalType = 'multi',
     this.specialty = 'orthopaedic',
-    // SP params
     this.beds = 120,
     this.icu = 19.3752,
     this.apb = 600,
@@ -79,6 +78,7 @@ class PlanState {
     this.stk = 10,
     List<double>? util,
     Map<String, bool>? sel,
+    Set<String>? selectedServices,
     List<List<dynamic>>? opd,
     List<List<dynamic>>? room,
     List<List<dynamic>>? diag,
@@ -92,19 +92,18 @@ class PlanState {
     List<List<dynamic>>? pre,
     List<List<dynamic>>? ott,
   }) : util = util ?? List<double>.from(PD.utilDefaults),
-       sel =
-           sel ??
-           {
-             'mri': true,
-             'ct': true,
-             'cath': true,
-             'pet': false,
-             'linac': false,
-             'brachy': false,
-             'robot': false,
-             'urologyLaser': false,
-             'harmonic': false,
-           },
+       sel = sel ?? {
+         'mri': true,
+         'ct': true,
+         'cath': true,
+         'pet': false,
+         'linac': false,
+         'brachy': false,
+         'robot': false,
+         'urologyLaser': false,
+         'harmonic': false,
+       },
+       selectedServices = selectedServices ?? const {},
        opd = opd ?? PD.opd.map((r) => List<dynamic>.from(r)).toList(),
        room = room ?? PD.room.map((r) => List<dynamic>.from(r)).toList(),
        diag = diag ?? PD.diag.map((r) => List<dynamic>.from(r)).toList(),
@@ -120,17 +119,8 @@ class PlanState {
 
   final String projectName, hospitalType, specialty;
   final int cityIdx;
-  final double beds,
-      icu,
-      apb,
-      gest,
-      opdd,
-      surgd,
-      bedd,
-      alos,
-      bor,
-      gdcrShare,
-      gdcrRate;
+  final double beds, icu, apb, gest, opdd, surgd, bedd, alos, bor,
+      gdcrShare, gdcrRate;
   final double fsi, premiumFsi, gc, hgt, fh, lrate, landov;
   double get permissibleFsi => fsi;
   double get totalFsi => permissibleFsi + premiumFsi;
@@ -142,18 +132,15 @@ class PlanState {
   final double pwr, rm, it, pr, tr, mk, fd, ins, cont, stf, wfp, stk;
   final List<double> util;
   final Map<String, bool> sel;
-  final List<List<dynamic>> opd,
-      room,
-      diag,
-      otc,
-      staff,
-      eq,
-      ad,
-      nm,
-      fr,
-      lump,
-      pre,
-      ott;
+  /// Services the user has toggled ON for this hospital plan.
+  /// Empty by default — nothing is pre-selected.
+  final Set<String> selectedServices;
+  final List<List<dynamic>> opd, room, diag, otc, staff, eq, ad, nm, fr,
+      lump, pre, ott;
+
+  /// Equipment groups derived from currently selected services.
+  Set<String> get activeEquipmentGroups =>
+      PD.equipmentGroupsForServices(selectedServices);
 
   Map<String, dynamic> toMap() => {
     'projectName': projectName,
@@ -233,6 +220,7 @@ class PlanState {
     'stk': stk,
     'util': util,
     'sel': sel,
+    'selectedServices': selectedServices.toList(),
     'opd': opd,
     'room': room,
     'diag': diag,
@@ -263,11 +251,8 @@ class PlanState {
       }
       final parsed = value
           .whereType<List>()
-          .map(
-            (row) => row
-                .map((cell) => cell is num ? cell.toDouble() : cell)
-                .toList(),
-          )
+          .map((row) =>
+              row.map((cell) => cell is num ? cell.toDouble() : cell).toList())
           .toList();
       if (key == 'eq' &&
           parsed.isNotEmpty &&
@@ -306,9 +291,7 @@ class PlanState {
       if (key == 'staff') {
         for (final row in parsed) {
           if (row.length == 3) {
-            row
-              ..add(0)
-              ..add(100.0);
+            row..add(0)..add(100.0);
           } else if (row.length == 4) {
             row.add(100.0);
           }
@@ -333,16 +316,19 @@ class PlanState {
 
     final rawUtil = map['util'];
     final rawSel = map['sel'];
+    // Support both old key name and new key name
+    final rawSvc = map['selectedServices'] ?? map['selectedOptionalServices'];
     return PlanState(
       projectName: map['projectName'] as String? ?? defaults.projectName,
       cityIdx: ((map['cityIdx'] as num?)?.toInt() ?? defaults.cityIdx)
           .clamp(0, 7)
           .toInt(),
       hospitalType:
-          PD.hospitalTypes.any((type) => type[0] == map['hospitalType'])
+          PD.hospitalTypes.any((t) => t[0] == map['hospitalType'])
           ? map['hospitalType'] as String
           : defaults.hospitalType,
-      specialty: PD.singleSpecialties.any((type) => type[0] == map['specialty'])
+      specialty:
+          PD.singleSpecialties.any((t) => t[0] == map['specialty'])
           ? map['specialty'] as String
           : defaults.specialty,
       beds: number('beds', defaults.beds),
@@ -421,6 +407,9 @@ class PlanState {
       sel: rawSel is Map
           ? rawSel.map((k, v) => MapEntry(k.toString(), v == true))
           : defaults.sel,
+      selectedServices: rawSvc is List
+          ? rawSvc.map((e) => e.toString()).toSet()
+          : defaults.selectedServices,
       opd: rows('opd', defaults.opd),
       room: rows('room', defaults.room),
       diag: rows('diag', defaults.diag),
@@ -517,6 +506,7 @@ class PlanState {
     double? stk,
     List<double>? util,
     Map<String, bool>? sel,
+    Set<String>? selectedServices,
     List<List<dynamic>>? opd,
     List<List<dynamic>>? room,
     List<List<dynamic>>? diag,
@@ -606,6 +596,7 @@ class PlanState {
     stk: stk ?? this.stk,
     util: util ?? List<double>.from(this.util),
     sel: sel ?? Map<String, bool>.from(this.sel),
+    selectedServices: selectedServices ?? Set<String>.from(this.selectedServices),
     opd: opd ?? this.opd.map((r) => List<dynamic>.from(r)).toList(),
     room: room ?? this.room.map((r) => List<dynamic>.from(r)).toList(),
     diag: diag ?? this.diag.map((r) => List<dynamic>.from(r)).toList(),

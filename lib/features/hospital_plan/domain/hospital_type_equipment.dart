@@ -12,6 +12,7 @@ class HospitalTypeEquipment {
   final String? license;
 }
 
+// ── Common base equipment (all inpatient hospital types) ──────────────────────
 const _commonEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('Digital X-ray (DR)', license: 'AERB'),
   HospitalTypeEquipment('Portable X-ray', license: 'AERB'),
@@ -32,14 +33,11 @@ const _commonEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('ALS Ambulance'),
 ];
 
+// ── Multi-Speciality ──────────────────────────────────────────────────────────
 const _multiSpecialityEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('MRI', specification: '1.5T (3T for tertiary)'),
   HospitalTypeEquipment('CT Scan', specification: '128-slice', license: 'AERB'),
-  HospitalTypeEquipment(
-    'Cath Lab',
-    specification: '1 unit, flat-panel',
-    license: 'AERB',
-  ),
+  HospitalTypeEquipment('Cath Lab', specification: '1 unit, flat-panel', license: 'AERB'),
   HospitalTypeEquipment('2D Echo / TEE', license: 'PCPNDT'),
   HospitalTypeEquipment('Mammography', license: 'AERB'),
   HospitalTypeEquipment('C-Arm', license: 'AERB'),
@@ -53,6 +51,16 @@ const _multiSpecialityEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('NICU Level III Set-up'),
   HospitalTypeEquipment('Fetal Monitor (CTG)'),
   HospitalTypeEquipment('Blood Bank Equipment'),
+  HospitalTypeEquipment('Infant Radiant Warmers'),
+  HospitalTypeEquipment('Incubators'),
+  HospitalTypeEquipment('Phototherapy Units'),
+  HospitalTypeEquipment('Neonatal Ventilators'),
+  HospitalTypeEquipment('CPAP / HFNC'),
+  HospitalTypeEquipment('Hysteroscopy Tower'),
+  HospitalTypeEquipment('Colposcope'),
+  HospitalTypeEquipment('Arthroscopy Tower'),
+  HospitalTypeEquipment('Orthopaedic Power Tools'),
+  HospitalTypeEquipment('DEXA (Bone Densitometry)', license: 'AERB'),
   HospitalTypeEquipment('Heart-Lung Machine', required: false),
   HospitalTypeEquipment('IABP', required: false),
   HospitalTypeEquipment('ECMO', required: false),
@@ -60,15 +68,39 @@ const _multiSpecialityEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('Lithotripsy (ESWL)', required: false),
   HospitalTypeEquipment('Neuro-navigation', required: false),
   HospitalTypeEquipment('OT Microscope', required: false),
-  HospitalTypeEquipment(
-    'DEXA (Bone Densitometry)',
-    required: false,
-    license: 'AERB',
-  ),
   HospitalTypeEquipment('PET-CT', required: false, license: 'AERB'),
   HospitalTypeEquipment('LINAC', required: false, license: 'AERB'),
+  HospitalTypeEquipment('Robotic Surgery System', required: false),
+  HospitalTypeEquipment('Holmium Laser', required: false),
+  HospitalTypeEquipment('Harmonic Scalpel', required: false),
 ];
 
+// ── General Hospital ──────────────────────────────────────────────────────────
+const _generalHospitalEquipment = <HospitalTypeEquipment>[
+  HospitalTypeEquipment('C-Arm', license: 'AERB'),
+  HospitalTypeEquipment('Modular OT (Laminar Flow)'),
+  HospitalTypeEquipment('Laparoscopy Tower'),
+  HospitalTypeEquipment('Fetal Monitor (CTG)'),
+  HospitalTypeEquipment('Infant Radiant Warmer'),
+  HospitalTypeEquipment('Incubators'),
+  HospitalTypeEquipment('Neonatal Ventilator'),
+  HospitalTypeEquipment('CPAP / HFNC'),
+  HospitalTypeEquipment('Blood Storage Unit'),
+  HospitalTypeEquipment('Phototherapy Units'),
+  HospitalTypeEquipment('Pulse Oximeters'),
+  HospitalTypeEquipment('Nebulizers'),
+  HospitalTypeEquipment('Suction Machines'),
+  HospitalTypeEquipment('2D Echo', license: 'PCPNDT'),
+  HospitalTypeEquipment('Dialysis Machines + RO Plant', required: false),
+  HospitalTypeEquipment('Endoscopy Suite', required: false),
+  HospitalTypeEquipment('CT Scan', required: false, license: 'AERB'),
+  HospitalTypeEquipment('MRI', required: false, specification: '1.5T'),
+  HospitalTypeEquipment('Mammography', required: false, license: 'AERB'),
+  HospitalTypeEquipment('TMT / Holter', required: false),
+  HospitalTypeEquipment('Arthroscopy Tower', required: false),
+];
+
+// ── Single Speciality sub-types ───────────────────────────────────────────────
 const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
   'orthopaedic': [
     HospitalTypeEquipment('MRI', specification: '1.5T'),
@@ -78,7 +110,11 @@ const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
     HospitalTypeEquipment('DEXA (Bone Densitometry)', license: 'AERB'),
     HospitalTypeEquipment('Modular OT (Laminar Flow)'),
     HospitalTypeEquipment('Orthopaedic Power Tools'),
+    HospitalTypeEquipment('Traction Table'),
+    HospitalTypeEquipment('Bone Cement Mixer'),
     HospitalTypeEquipment('Navigation / Robotic System', required: false),
+    HospitalTypeEquipment('Intraoperative CT', required: false, license: 'AERB'),
+    HospitalTypeEquipment('Ultrasound (MSK)', required: false, license: 'PCPNDT'),
   ],
   'neuro': [
     HospitalTypeEquipment('MRI', specification: '3T'),
@@ -88,6 +124,11 @@ const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
     HospitalTypeEquipment('OT Microscope'),
     HospitalTypeEquipment('EEG / EMG / NCV'),
     HospitalTypeEquipment('C-Arm', license: 'AERB'),
+    HospitalTypeEquipment('ICP Monitor'),
+    HospitalTypeEquipment('Transcranial Doppler'),
+    HospitalTypeEquipment('Intraoperative Neurophysiology Monitor'),
+    HospitalTypeEquipment('Deep Brain Stimulator (DBS)', required: false),
+    HospitalTypeEquipment('Gamma Knife / Radiosurgery', required: false, license: 'AERB'),
   ],
   'oncology': [
     HospitalTypeEquipment('PET-CT', license: 'AERB'),
@@ -97,6 +138,12 @@ const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
     HospitalTypeEquipment('MRI', specification: '1.5T'),
     HospitalTypeEquipment('Mammography', license: 'AERB'),
     HospitalTypeEquipment('Biosafety Cabinet (Chemo Prep)'),
+    HospitalTypeEquipment('Chemotherapy Infusion Pumps'),
+    HospitalTypeEquipment('Bone Marrow Biopsy Set'),
+    HospitalTypeEquipment('Flow Cytometer'),
+    HospitalTypeEquipment('SPECT-CT', required: false, license: 'AERB'),
+    HospitalTypeEquipment('MRI-LINAC', required: false, license: 'AERB'),
+    HospitalTypeEquipment('Proton Therapy', required: false, license: 'AERB'),
   ],
   'nephro_urology': [
     HospitalTypeEquipment('Dialysis Machines + RO Plant'),
@@ -105,6 +152,12 @@ const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
     HospitalTypeEquipment('Holmium Laser'),
     HospitalTypeEquipment('CT Scan', license: 'AERB'),
     HospitalTypeEquipment('C-Arm', license: 'AERB'),
+    HospitalTypeEquipment('Ultrasound (Renal)', license: 'PCPNDT'),
+    HospitalTypeEquipment('Cystoscopy Tower'),
+    HospitalTypeEquipment('Urodynamics System'),
+    HospitalTypeEquipment('Laparoscopy Tower'),
+    HospitalTypeEquipment('Robotic Surgery System', required: false),
+    HospitalTypeEquipment('Kidney Transplant Perfusion Machine', required: false),
   ],
   'gastro': [
     HospitalTypeEquipment('Endoscopy / Colonoscopy Suite'),
@@ -114,6 +167,11 @@ const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
     HospitalTypeEquipment('Laparoscopy Tower'),
     HospitalTypeEquipment('CT Scan', license: 'AERB'),
     HospitalTypeEquipment('MRI', specification: '1.5T'),
+    HospitalTypeEquipment('Capsule Endoscopy System'),
+    HospitalTypeEquipment('Argon Plasma Coagulator'),
+    HospitalTypeEquipment('Liver Biopsy Set'),
+    HospitalTypeEquipment('Robotic Surgery System', required: false),
+    HospitalTypeEquipment('Liver Perfusion Machine', required: false),
   ],
   'eye': [
     HospitalTypeEquipment('Phacoemulsification System'),
@@ -122,21 +180,24 @@ const _singleSpecialityEquipment = <String, List<HospitalTypeEquipment>>{
     HospitalTypeEquipment('Fundus Camera'),
     HospitalTypeEquipment('Perimeter'),
     HospitalTypeEquipment('YAG Laser'),
-    HospitalTypeEquipment('Excimer Laser', required: false),
+    HospitalTypeEquipment('Slit Lamp'),
+    HospitalTypeEquipment('Tonometer'),
+    HospitalTypeEquipment('Keratometer'),
+    HospitalTypeEquipment('A-Scan / B-Scan Biometry'),
+    HospitalTypeEquipment('Specular Microscope'),
+    HospitalTypeEquipment('Excimer Laser (LASIK)', required: false),
+    HospitalTypeEquipment('Femtosecond Laser', required: false),
+    HospitalTypeEquipment('Corneal Topographer', required: false),
+    HospitalTypeEquipment('Fluorescein Angiography', required: false),
+    HospitalTypeEquipment('OCT Angiography', required: false),
+    HospitalTypeEquipment('Vitreoretinal Surgery Set', required: false),
   ],
 };
 
+// ── Cardiac ───────────────────────────────────────────────────────────────────
 const _cardiacEquipment = <HospitalTypeEquipment>[
-  HospitalTypeEquipment(
-    'Cath Lab',
-    specification: '1-2 units',
-    license: 'AERB',
-  ),
-  HospitalTypeEquipment(
-    'CT Scan',
-    specification: '128/256-slice (CT Angiography)',
-    license: 'AERB',
-  ),
+  HospitalTypeEquipment('Cath Lab', specification: '1-2 units', license: 'AERB'),
+  HospitalTypeEquipment('CT Scan', specification: '128/256-slice (CT Angiography)', license: 'AERB'),
   HospitalTypeEquipment('EP Recording & 3D Mapping System'),
   HospitalTypeEquipment('2D/3D Echo + TEE', license: 'PCPNDT'),
   HospitalTypeEquipment('TMT / Holter'),
@@ -150,23 +211,21 @@ const _cardiacEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('C-Arm', license: 'AERB'),
   HospitalTypeEquipment('Temporary Pacemakers'),
   HospitalTypeEquipment('Blood Bank Equipment'),
+  HospitalTypeEquipment('Cardiac Output Monitor'),
+  HospitalTypeEquipment('Pulmonary Artery Catheter'),
+  HospitalTypeEquipment('Transcutaneous Pacemaker'),
   HospitalTypeEquipment('Biplane Cath Lab', required: false, license: 'AERB'),
-  HospitalTypeEquipment(
-    'MRI (Cardiac)',
-    required: false,
-    specification: '1.5T',
-  ),
+  HospitalTypeEquipment('MRI (Cardiac)', required: false, specification: '1.5T'),
   HospitalTypeEquipment('Hybrid OT', required: false),
   HospitalTypeEquipment('IVUS / FFR / OCT', required: false),
   HospitalTypeEquipment('Dialysis Machines', required: false),
+  HospitalTypeEquipment('Ventricular Assist Device (VAD)', required: false),
+  HospitalTypeEquipment('Structural Heart Intervention Set', required: false),
 ];
 
+// ── Women & Child ─────────────────────────────────────────────────────────────
 const _womenChildEquipment = <HospitalTypeEquipment>[
-  HospitalTypeEquipment(
-    'Ultrasound 3D/4D + Colour Doppler',
-    specification: 'Multiple units',
-    license: 'PCPNDT',
-  ),
+  HospitalTypeEquipment('Ultrasound 3D/4D + Colour Doppler', specification: 'Multiple units', license: 'PCPNDT'),
   HospitalTypeEquipment('Fetal Monitor (CTG)'),
   HospitalTypeEquipment('LDR Beds'),
   HospitalTypeEquipment('Delivery Tables'),
@@ -184,71 +243,173 @@ const _womenChildEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('Hysteroscopy Tower'),
   HospitalTypeEquipment('Colposcope'),
   HospitalTypeEquipment('Blood Bank Equipment'),
-  HospitalTypeEquipment(
-    'CT Scan',
-    required: false,
-    specification: 'Low-dose',
-    license: 'AERB',
-  ),
+  HospitalTypeEquipment('Neonatal Pulse Oximeter'),
+  HospitalTypeEquipment('Transcutaneous Bilirubinometer'),
+  HospitalTypeEquipment('Vacuum Extractor / Forceps Set'),
+  HospitalTypeEquipment('CT Scan', required: false, specification: 'Low-dose', license: 'AERB'),
   HospitalTypeEquipment('MRI', required: false, specification: '1.5T'),
   HospitalTypeEquipment('C-Arm', required: false, license: 'AERB'),
   HospitalTypeEquipment('Paediatric Endoscopy', required: false),
   HospitalTypeEquipment('Dialysis Machines', required: false),
   HospitalTypeEquipment('Neonatal ECMO', required: false),
-  HospitalTypeEquipment(
-    'IVF Lab (ICSI Workstation, Incubators, Cryo)',
-    required: false,
-  ),
+  HospitalTypeEquipment('IVF Lab (ICSI Workstation, Incubators, Cryo)', required: false),
 ];
 
+// ── IVF ───────────────────────────────────────────────────────────────────────
+const _ivfEquipment = <HospitalTypeEquipment>[
+  HospitalTypeEquipment('IVF Lab (ICSI Workstation, Incubators, Cryo)'),
+  HospitalTypeEquipment('Ultrasound 3D/4D + Colour Doppler', license: 'PCPNDT'),
+  HospitalTypeEquipment('Fetal Monitor (CTG)'),
+  HospitalTypeEquipment('CO2 Incubators'),
+  HospitalTypeEquipment('Cryopreservation & Cryostorage Equipment'),
+  HospitalTypeEquipment('Micromanipulator (ICSI)'),
+  HospitalTypeEquipment('Inverted Microscope'),
+  HospitalTypeEquipment('Laminar Flow Hood'),
+  HospitalTypeEquipment('Sperm Analyser'),
+  HospitalTypeEquipment('Embryo Vitrification System'),
+  HospitalTypeEquipment('Time-lapse Embryo Monitoring', required: false),
+  HospitalTypeEquipment('PGT-A / Genetic Testing Equipment', required: false),
+  HospitalTypeEquipment('Laser Hatching System', required: false),
+];
+
+// ── Diagnostic Centre ─────────────────────────────────────────────────────────
+const _diagnosticEquipment = <HospitalTypeEquipment>[
+  HospitalTypeEquipment('Digital X-ray (DR)', license: 'AERB'),
+  HospitalTypeEquipment('Ultrasound / Colour Doppler', license: 'PCPNDT'),
+  HospitalTypeEquipment('Lab Analysers (Biochemistry, Haematology)'),
+  HospitalTypeEquipment('ECG Machine'),
+  HospitalTypeEquipment('2D Echo', license: 'PCPNDT'),
+  HospitalTypeEquipment('TMT / Holter'),
+  HospitalTypeEquipment('MRI', specification: '1.5T'),
+  HospitalTypeEquipment('CT Scan', specification: '128-slice', license: 'AERB'),
+  HospitalTypeEquipment('Mammography', license: 'AERB'),
+  HospitalTypeEquipment('DEXA (Bone Densitometry)', license: 'AERB'),
+  HospitalTypeEquipment('PFT Machine'),
+  HospitalTypeEquipment('EEG / EMG / NCV'),
+  HospitalTypeEquipment('Automated Urine Analyser'),
+  HospitalTypeEquipment('Coagulation Analyser'),
+  HospitalTypeEquipment('Thyroid Analyser'),
+  HospitalTypeEquipment('PET-CT', required: false, license: 'AERB'),
+  HospitalTypeEquipment('SPECT-CT', required: false, license: 'AERB'),
+  HospitalTypeEquipment('Endoscopy Suite', required: false),
+  HospitalTypeEquipment('Cardiac CT Angiography', required: false, license: 'AERB'),
+];
+
+// ── Day Care ──────────────────────────────────────────────────────────────────
 const _dayCareEquipment = <HospitalTypeEquipment>[
   HospitalTypeEquipment('Endoscopy / Colonoscopy Suite'),
   HospitalTypeEquipment('Laparoscopy Tower'),
   HospitalTypeEquipment('Dialysis Machines + RO Plant'),
   HospitalTypeEquipment('Chemotherapy Infusion Pumps'),
   HospitalTypeEquipment('Recovery Monitors'),
+  HospitalTypeEquipment('Minor OT Set'),
+  HospitalTypeEquipment('Ultrasound', license: 'PCPNDT'),
+  HospitalTypeEquipment('ECG Machine'),
+  HospitalTypeEquipment('Pulse Oximeters'),
+  HospitalTypeEquipment('Infusion Pumps'),
+  HospitalTypeEquipment('Physiotherapy Equipment'),
+  HospitalTypeEquipment('C-Arm', required: false, license: 'AERB'),
+  HospitalTypeEquipment('Laser Therapy Unit', required: false),
 ];
 
+// ── Nursing Home ──────────────────────────────────────────────────────────────
+const _nursingHomeEquipment = <HospitalTypeEquipment>[
+  HospitalTypeEquipment('Portable X-ray', license: 'AERB'),
+  HospitalTypeEquipment('Ultrasound', license: 'PCPNDT'),
+  HospitalTypeEquipment('Minor OT Set'),
+  HospitalTypeEquipment('Fetal Monitor (CTG)'),
+  HospitalTypeEquipment('Infant Radiant Warmer'),
+  HospitalTypeEquipment('Pulse Oximeters'),
+  HospitalTypeEquipment('Nebulizers'),
+  HospitalTypeEquipment('Suction Machines'),
+  HospitalTypeEquipment('Autoclave (Bench-top)'),
+  HospitalTypeEquipment('ECG Machine'),
+  HospitalTypeEquipment('Multipara Monitor'),
+  HospitalTypeEquipment('Infusion Pumps'),
+  HospitalTypeEquipment('Glucometer'),
+  HospitalTypeEquipment('Defibrillator'),
+  HospitalTypeEquipment('Laparoscopy Tower', required: false),
+  HospitalTypeEquipment('Dialysis Machine', required: false),
+];
+
+// ── Dental Clinic ─────────────────────────────────────────────────────────────
+const _dentalEquipment = <HospitalTypeEquipment>[
+  HospitalTypeEquipment('Dental Chairs (Motorised)'),
+  HospitalTypeEquipment('OPG (Orthopantomogram)', license: 'AERB'),
+  HospitalTypeEquipment('Intraoral X-ray', license: 'AERB'),
+  HospitalTypeEquipment('Dental Autoclave'),
+  HospitalTypeEquipment('Ultrasonic Scaler'),
+  HospitalTypeEquipment('Dental Compressor'),
+  HospitalTypeEquipment('Dental Suction Unit'),
+  HospitalTypeEquipment('Apex Locator'),
+  HospitalTypeEquipment('Curing Light'),
+  HospitalTypeEquipment('Amalgamator'),
+  HospitalTypeEquipment('Electrosurgery Unit'),
+  HospitalTypeEquipment('Dental Microscope', required: false),
+  HospitalTypeEquipment('CBCT Scanner', required: false, license: 'AERB'),
+  HospitalTypeEquipment('Dental Laser', required: false),
+  HospitalTypeEquipment('CAD/CAM Milling Unit', required: false),
+  HospitalTypeEquipment('Intraoral Scanner', required: false),
+  HospitalTypeEquipment('Implant Motor', required: false),
+  HospitalTypeEquipment('Piezo Surgery Unit', required: false),
+  HospitalTypeEquipment('Digital Smile Design System', required: false),
+];
+
+// ── Eye Hospital ──────────────────────────────────────────────────────────────
+const _eyeHospitalEquipment = <HospitalTypeEquipment>[
+  HospitalTypeEquipment('Phacoemulsification System'),
+  HospitalTypeEquipment('OT Microscope'),
+  HospitalTypeEquipment('OCT (Optical Coherence Tomography)'),
+  HospitalTypeEquipment('Fundus Camera'),
+  HospitalTypeEquipment('Perimeter / Visual Field Analyser'),
+  HospitalTypeEquipment('YAG Laser'),
+  HospitalTypeEquipment('Slit Lamp'),
+  HospitalTypeEquipment('Tonometer'),
+  HospitalTypeEquipment('Keratometer'),
+  HospitalTypeEquipment('A-Scan / B-Scan Biometry'),
+  HospitalTypeEquipment('Specular Microscope'),
+  HospitalTypeEquipment('Retinal Laser (Argon/Green)'),
+  HospitalTypeEquipment('Indirect Ophthalmoscope'),
+  HospitalTypeEquipment('Pachymeter'),
+  HospitalTypeEquipment('Excimer Laser (LASIK)', required: false),
+  HospitalTypeEquipment('Femtosecond Laser', required: false),
+  HospitalTypeEquipment('Corneal Topographer', required: false),
+  HospitalTypeEquipment('Fluorescein Angiography', required: false),
+  HospitalTypeEquipment('OCT Angiography', required: false),
+  HospitalTypeEquipment('Vitreoretinal Surgery Set', required: false),
+  HospitalTypeEquipment('Electroretinography (ERG)', required: false),
+];
+
+// ── Lookup function ───────────────────────────────────────────────────────────
 List<HospitalTypeEquipment> equipmentRecommendationsForType(
   String hospitalType, {
   String specialty = 'orthopaedic',
 }) {
   final specific = switch (hospitalType) {
     'multi' || 'super' => _multiSpecialityEquipment,
+    'general' => _generalHospitalEquipment,
     'single' => _singleSpecialityEquipment[specialty] ?? const [],
     'onco' => _singleSpecialityEquipment['oncology']!,
     'cardiac' => _cardiacEquipment,
     'ortho' => _singleSpecialityEquipment['orthopaedic']!,
     'wc' => _womenChildEquipment,
-    'ivf' => const [
-      HospitalTypeEquipment('IVF Lab (ICSI Workstation, Incubators, Cryo)'),
-      HospitalTypeEquipment(
-        'Ultrasound 3D/4D + Colour Doppler',
-        license: 'PCPNDT',
-      ),
-      HospitalTypeEquipment('Fetal Monitor (CTG)'),
-      HospitalTypeEquipment('Incubators'),
-      HospitalTypeEquipment('Cryopreservation & cryostorage equipment'),
-    ],
-    'diag' => const [
-      HospitalTypeEquipment('MRI', specification: '1.5T'),
-      HospitalTypeEquipment(
-        'CT Scan',
-        specification: '128-slice',
-        license: 'AERB',
-      ),
-      HospitalTypeEquipment('Mammography', license: 'AERB'),
-      HospitalTypeEquipment('DEXA (Bone Densitometry)', license: 'AERB'),
-      HospitalTypeEquipment('TMT / Holter'),
-      HospitalTypeEquipment('PFT Machine'),
-      HospitalTypeEquipment('EEG / EMG / NCV'),
-    ],
+    'ivf' => _ivfEquipment,
+    'diag' => _diagnosticEquipment,
     'day' => _dayCareEquipment,
+    'nursing_home' => _nursingHomeEquipment,
+    'dental' => _dentalEquipment,
+    'eye_hospital' => _eyeHospitalEquipment,
     _ => const <HospitalTypeEquipment>[],
   };
+
+  // Dental and Eye hospitals don't share the common inpatient base
+  final base = ['dental', 'eye_hospital', 'ivf', 'diag'].contains(hospitalType)
+      ? const <HospitalTypeEquipment>[]
+      : _commonEquipment;
+
   final seen = <String>{};
   return [
-    for (final item in [..._commonEquipment, ...specific])
+    for (final item in [...base, ...specific])
       if (seen.add(item.name.toLowerCase())) item,
   ];
 }

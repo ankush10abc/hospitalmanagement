@@ -118,10 +118,23 @@ class PlanNotifier extends StateNotifier<PlanState> {
     );
   }
 
-  void setHospitalType(String t) =>
-      state = _clearUnavailableServices(state.copyWith(hospitalType: t));
-  void setHospitalSpecialty(String specialty) =>
-      state = _clearUnavailableServices(state.copyWith(specialty: specialty));
+  void setHospitalType(String t) => state = _clearUnavailableServices(
+    state.copyWith(hospitalType: t, selectedServices: {}),
+  );
+  void setHospitalSpecialty(String specialty) => state =
+      _clearUnavailableServices(
+        state.copyWith(specialty: specialty, selectedServices: {}),
+      );
+
+  void toggleService(String serviceName) {
+    final current = Set<String>.from(state.selectedServices);
+    if (current.contains(serviceName)) {
+      current.remove(serviceName);
+    } else {
+      current.add(serviceName);
+    }
+    state = state.copyWith(selectedServices: current);
+  }
   void setProjectName(String v) => state = state.copyWith(projectName: v);
 
   void setService(String k, bool v) {

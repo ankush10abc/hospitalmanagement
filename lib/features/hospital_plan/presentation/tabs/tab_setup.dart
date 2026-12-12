@@ -185,10 +185,10 @@ class TabSetup extends ConsumerWidget {
           ),
 
           // ── Type-specific services and equipment ───────────────────────
-          const SecHead('Services by hospital type'),
+          const SecHead('Step 1 · Select hospital services'),
           _ServicesWidget(),
           const SizedBox(height: 12),
-          const SecHead('Advanced medical equipment'),
+          const SecHead('Step 2 · Medical equipment (from workbook)'),
           _AdvancedEquipmentWidget(),
 
           const SecHead('Assumptions and planning inputs'),
@@ -500,31 +500,113 @@ class TabSetup extends ConsumerWidget {
   }
 }
 
-class _ServicesWidget extends ConsumerWidget {
+class _ServicesWidget extends ConsumerStatefulWidget {
+  const _ServicesWidget();
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ServicesWidget> createState() => _ServicesWidgetState();
+}
+
+class _ServicesWidgetState extends ConsumerState<_ServicesWidget> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(planProvider);
-    final services = PD.servicesForType(s.hospitalType, specialty: s.specialty);
+    final n = ref.read(planProvider.notifier);
+    final allItems = PD.serviceItemsForType(s.hospitalType, specialty: s.specialty);
+    final query = _query.trim().toLowerCase();
+    final items = query.isEmpty
+        ? allItems
+        : allItems.where((i) => i.name.toLowerCase().contains(query)).toList();
+    final selected = s.selectedServices;
     final profile = s.hospitalType == 'single'
         ? '${PD.hospitalTypeName(s.hospitalType)} · ${PD.singleSpecialtyName(s.specialty)}'
         : PD.hospitalTypeName(s.hospitalType);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Clinical service profile · $profile',
-          style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
+        TextField(
+          key: const ValueKey('service-search-field'),
+          decoration: const InputDecoration(
+            isDense: true,
+            prefixIcon: Icon(Icons.search),
+            hintText: 'Search services…',
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (v) => setState(() => _query = v),
         ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '$profile · ${selected.length} of ${allItems.length} selected',
+                style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+              ),
+            ),
+            if (selected.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  for (final item in allItems) {
+                    if (selected.contains(item.name)) {
+                      n.toggleService(item.name);
+                    }
+                  }
+                },
+                child: const Text('Clear all', style: TextStyle(fontSize: 11)),
+              ),
+            TextButton(
+              onPressed: () {
+                for (final item in allItems) {
+                  if (!selected.contains(item.name)) {
+                    n.toggleService(item.name);
+                  }
+                }
+              },
+              child: const Text('Select all', style: TextStyle(fontSize: 11)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        if (items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('No services match your search.'),
+          ),
         Wrap(
           spacing: 6,
-          runSpacing: 2,
-          children: services
-              .map(
-                (service) => Chip(
-                  label: Text(service, style: const TextStyle(fontSize: 11)),
-                ),
-              )
-              .toList(),
+          runSpacing: 6,
+          children: items.map((item) {
+            final isSelected = selected.contains(item.name);
+            return FilterChip(
+              label: Text(item.name, style: const TextStyle(fontSize: 11)),
+              selected: isSelected,
+              onSelected: (_) => n.toggleService(item.name),
+              backgroundColor: Colors.white,
+              selectedColor: const Color(0xFFE3F2FD),
+              checkmarkColor: const Color(0xFF1565C0),
+              side: BorderSide(
+                color: isSelected
+                    ? const Color(0xFF1565C0)
+                    : const Color(0xFFDBE4E7),
+              ),
+              avatar: isSelected
+                  ? const Icon(Icons.check_circle, size: 14,
+                      color: Color(0xFF1565C0))
+                  : Icon(Icons.add_circle_outline, size: 14,
+                      color: item.required
+                          ? const Color(0xFFB45309)
+                          : const Color(0xFF90A4AE)),
+              showCheckmark: false,
+              tooltip: item.required ? 'Recommended for this type' : 'Optional',
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          '🟠 Recommended for this hospital type   ⚪ Optional add-on',
+          style: TextStyle(fontSize: 10, color: Color(0xFF90A4AE)),
         ),
       ],
     );
@@ -547,29 +629,40 @@ class _AdvancedEquipmentWidgetState
   Widget build(BuildContext context) {
     final s = ref.watch(planProvider);
     final n = ref.read(planProvider.notifier);
-    final model = ref.watch(planResultProvider);
     final query = _query.trim().toLowerCase();
-    final equipment = model.eqAll.where((row) {
-      return query.isEmpty ||
-          row[0].toString().toLowerCase().contains(query) ||
-          row[1].toString().toLowerCase().contains(query);
-    }).toList();
+
+    // Filter raw equipment (s.eq has group tag at index 5) by selected services
+    final activeGroups = s.activeEquipmentGroups;
+    final hasSelections = s.selectedServices.isNotEmpty;
+    final filteredEq = hasSelections
+        ? s.eq.where((row) {
+            if (row.length < 6) return false;
+            return activeGroups.contains(row[5].toString());
+          }).toList()
+        : <List<dynamic>>[];
+    final equipment = query.isEmpty
+        ? filteredEq
+        : filteredEq.where((row) =>
+            row[0].toString().toLowerCase().contains(query) ||
+            row[1].toString().toLowerCase().contains(query)).toList();
+
+    // Advanced priced equipment checkboxes
     final options = PD.advancedEquipment.asMap().entries.where((entry) {
       final item = s.ad[entry.key][0].toString();
       return query.isEmpty ||
           item.toLowerCase().contains(query) ||
           entry.value[0].toString().toLowerCase().contains(query);
     });
-    final recommendations =
-        equipmentRecommendationsForType(
-          s.hospitalType,
-          specialty: s.specialty,
-        ).where((item) {
-          return query.isEmpty ||
-              item.name.toLowerCase().contains(query) ||
-              (item.specification?.toLowerCase().contains(query) ?? false) ||
-              (item.license?.toLowerCase().contains(query) ?? false);
-        }).toList();
+
+    // Type-specific recommendations
+    final recommendations = equipmentRecommendationsForType(
+      s.hospitalType,
+      specialty: s.specialty,
+    ).where((item) =>
+        query.isEmpty ||
+        item.name.toLowerCase().contains(query) ||
+        (item.specification?.toLowerCase().contains(query) ?? false) ||
+        (item.license?.toLowerCase().contains(query) ?? false)).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -585,47 +678,66 @@ class _AdvancedEquipmentWidgetState
           onChanged: (value) => setState(() => _query = value),
         ),
         const SizedBox(height: 6),
-        Text(
-          '${s.hospitalType == 'single' ? '${PD.hospitalTypeName(s.hospitalType)} · ${PD.singleSpecialtyName(s.specialty)}' : PD.hospitalTypeName(s.hospitalType)} · ${equipment.length} included equipment items',
-          style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
-        ),
-        if (equipment.isEmpty && query.isNotEmpty)
+
+        // ── Medical equipment from Surat xlsx filtered by selected services ──
+        if (!hasSelections)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No included equipment matches this search.'),
+            child: Text(
+              'Select services above to see the corresponding medical equipment from the workbook.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
+            ),
+          )
+        else ...[
+          Text(
+            '${s.hospitalType == 'single' ? '${PD.hospitalTypeName(s.hospitalType)} · ${PD.singleSpecialtyName(s.specialty)}' : PD.hospitalTypeName(s.hospitalType)}'  
+            ' · ${equipment.length} equipment items for ${s.selectedServices.length} selected services',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
           ),
-        ...equipment
-            .take(30)
-            .map(
-              (row) => Material(
-                color: Colors.white,
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    row[1].toString(),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  subtitle: Text(
-                    row[0].toString(),
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  trailing: Text(
-                    '${M.valueOf(row[2]).toStringAsFixed(2)} × ₹${M.valueOf(row[3]).toStringAsFixed(2)}L = ₹${M.valueOf(row[4]).toStringAsFixed(2)}L',
-                    style: const TextStyle(fontSize: 11),
-                  ),
+          const SizedBox(height: 4),
+          if (equipment.isEmpty && query.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('No equipment matches this search.'),
+            ),
+          ...equipment.take(50).map((row) => Material(
+            color: Colors.white,
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Container(
+                width: 6,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1565C0),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
+              title: Text(row[1].toString(),
+                  style: const TextStyle(fontSize: 12)),
+              subtitle: Text(row[0].toString(),
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078))),
+              trailing: Text(
+                'Qty: ${M.valueOf(row[4]).toStringAsFixed(0)}  ·  ₹${M.valueOf(row[2]).toStringAsFixed(2)}L',
+                style: const TextStyle(fontSize: 11),
+              ),
             ),
-        if (equipment.length > 30)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              'Showing 30 of ${equipment.length}; refine the search to narrow results.',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+          )),
+          if (equipment.length > 50)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Showing 50 of ${equipment.length}. Refine search to narrow.',
+                style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
+              ),
             ),
-          ),
-        const Divider(height: 12),
+        ],
+
+        const Divider(height: 16),
+        // ── Advanced priced equipment (MRI, CT, Cath Lab etc.) ────────────
+        const Text('Advanced / high-value equipment',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
         ...options.map((entry) {
           final index = entry.key;
           final key = entry.value[0];
@@ -662,16 +774,16 @@ class _AdvancedEquipmentWidgetState
             ),
           );
         }),
+
         const Divider(height: 16),
-        const Text(
-          'Type-specific equipment recommendations',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
+        // ── Type-specific equipment recommendations ───────────────────────
+        const Text('Type-specific equipment recommendations',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 4),
           child: Text(
-            'Required and optional items are from the hospital-type catalogue. '
-            'CAPEX includes only items with rates in the priced equipment schedule above.',
+            'Required and optional items for this hospital type. '
+            'CAPEX includes only items with rates in the priced schedule above.',
             style: TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
           ),
         ),
@@ -680,28 +792,36 @@ class _AdvancedEquipmentWidgetState
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text('No equipment recommendations match this search.'),
           ),
-        ...recommendations
-            .take(40)
-            .map(
-              (item) => ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(item.name, style: const TextStyle(fontSize: 12)),
-                subtitle: Text(
-                  [
-                    item.required ? 'Required' : 'Optional',
-                    if (item.specification != null) item.specification!,
-                    if (item.license != null) '${item.license} registration',
-                  ].join(' · '),
-                  style: const TextStyle(fontSize: 11),
-                ),
-              ),
+        ...recommendations.take(40).map((item) => ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            item.required ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 16,
+            color: item.required
+                ? const Color(0xFF1A7F4B)
+                : const Color(0xFF90A4AE),
+          ),
+          title: Text(item.name, style: const TextStyle(fontSize: 12)),
+          subtitle: Text(
+            [
+              item.required ? 'Required' : 'Optional',
+              if (item.specification != null) item.specification!,
+              if (item.license != null) '${item.license} licence',
+            ].join(' · '),
+            style: TextStyle(
+              fontSize: 11,
+              color: item.required
+                  ? const Color(0xFF1A7F4B)
+                  : const Color(0xFF90A4AE),
             ),
+          ),
+        )),
         if (recommendations.length > 40)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
-              'Showing 40 of ${recommendations.length}; refine the search to narrow results.',
+              'Showing 40 of ${recommendations.length}.',
               style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
             ),
           ),

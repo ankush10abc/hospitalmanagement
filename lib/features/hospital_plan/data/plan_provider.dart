@@ -110,7 +110,7 @@ class PlanNotifier extends StateNotifier<PlanState> {
     final n = PD.cityNorms[idx];
     state = state.copyWith(
       cityIdx: idx,
-      fsi: n[0],
+      permissibleFsi: n[0],
       premiumFsi: 0,
       gc: n[1],
       hgt: n[2],
@@ -354,6 +354,7 @@ class PlanNotifier extends StateNotifier<PlanState> {
     'gdcrShare' => s.copyWith(gdcrShare: v),
     'gdcrRate' => s.copyWith(gdcrRate: v),
     'fsi' => s.copyWith(fsi: v),
+    'permissibleFsi' => s.copyWith(permissibleFsi: v),
     'premiumFsi' => s.copyWith(premiumFsi: v),
     'gc' => s.copyWith(gc: v),
     'hgt' => s.copyWith(hgt: v),

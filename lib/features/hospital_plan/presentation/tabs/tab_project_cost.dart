@@ -62,7 +62,7 @@ class TabProjectCost extends ConsumerWidget {
               ],
               [
                 'Permissible + premium = total FSI / coverage / height',
-                '${fL(s.fsi, d: 2)} + ${fL(s.premiumFsi, d: 2)} = ${fL(s.totalFsi, d: 2)} / ${fL(s.gc, d: 0)}% / ${s.hgt} m',
+                '${fL(s.permissibleFsi, d: 2)} + ${fL(s.premiumFsi, d: 2)} = ${fL(s.totalFsi, d: 2)} / ${fL(s.gc, d: 0)}% / ${s.hgt} m',
               ],
               ['Floors permitted', '${m.ldFl}'],
               [

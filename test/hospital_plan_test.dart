@@ -261,6 +261,32 @@ void main() {
       );
     });
 
+    test('permissible and premium FSI combine in land calculations', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(planProvider.notifier);
+
+      notifier.setParam('permissibleFsi', 2);
+      notifier.setParam('premiumFsi', 2);
+
+      var state = container.read(planProvider);
+      var model = container.read(planResultProvider);
+      expect(state.totalFsi, 4);
+      expect(model.ldByFAR, closeTo(state.beds * state.apb / 4, 1e-8));
+
+      final saved = PlanState.fromMap({...state.toMap(), 'permissibleFsi': 3});
+      final legacySaved = PlanState.fromMap({'fsi': 3});
+      expect(saved.permissibleFsi, 3);
+      expect(legacySaved.permissibleFsi, 3);
+
+      notifier.setParam('premiumFsi', 4);
+      state = container.read(planProvider);
+      model = container.read(planResultProvider);
+      expect(state.totalFsi, 6);
+      expect(model.ldByFAR, closeTo(state.beds * state.apb / 6, 1e-8));
+      expect(model.ldPlot, closeTo(model.ldByFAR, 1e-8));
+    });
+
     test('city and financing assumptions flow into project cost and debt', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);

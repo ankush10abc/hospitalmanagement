@@ -143,7 +143,7 @@ List<DprReportSection> buildDprReportSections(PlanState state, M model) {
               ? amount(state.landov)
               : 'Not set; calculated from land norms',
         ],
-        ['Permissible FSI / FAR', number(state.fsi)],
+        ['Permissible FSI / FAR', number(state.permissibleFsi)],
         ['Premium FSI / FAR', number(state.premiumFsi)],
         ['Total FSI / FAR', number(state.totalFsi)],
         ['Ground coverage', percent(state.gc)],

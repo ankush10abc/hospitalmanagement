@@ -132,7 +132,8 @@ class PlanState {
       gdcrShare,
       gdcrRate;
   final double fsi, premiumFsi, gc, hgt, fh, lrate, landov;
-  double get totalFsi => fsi + premiumFsi;
+  double get permissibleFsi => fsi;
+  double get totalFsi => permissibleFsi + premiumFsi;
   final double prom, irc, irw, ten, mor, tax, infl, sinfl;
   final double dMed, dNm, dVeh, dBld, dFur;
   final double r1, r2, r3, r4, sqtr, trr, lift, lsr, contp, consp;
@@ -170,6 +171,7 @@ class PlanState {
     'bor': bor,
     'gdcrShare': gdcrShare,
     'gdcrRate': gdcrRate,
+    'permissibleFsi': permissibleFsi,
     'fsi': fsi,
     'premiumFsi': premiumFsi,
     'gc': gc,
@@ -354,7 +356,7 @@ class PlanState {
       bor: number('bor', defaults.bor),
       gdcrShare: number('gdcrShare', defaults.gdcrShare),
       gdcrRate: number('gdcrRate', defaults.gdcrRate),
-      fsi: number('fsi', defaults.fsi),
+      fsi: number('permissibleFsi', number('fsi', defaults.fsi)),
       premiumFsi: number('premiumFsi', defaults.premiumFsi),
       gc: number('gc', defaults.gc),
       hgt: number('hgt', defaults.hgt),
@@ -454,6 +456,7 @@ class PlanState {
     double? gdcrShare,
     double? gdcrRate,
     double? fsi,
+    double? permissibleFsi,
     double? premiumFsi,
     double? gc,
     double? hgt,
@@ -542,7 +545,7 @@ class PlanState {
     bor: bor ?? this.bor,
     gdcrShare: gdcrShare ?? this.gdcrShare,
     gdcrRate: gdcrRate ?? this.gdcrRate,
-    fsi: fsi ?? this.fsi,
+    fsi: permissibleFsi ?? fsi ?? this.fsi,
     premiumFsi: premiumFsi ?? this.premiumFsi,
     gc: gc ?? this.gc,
     hgt: hgt ?? this.hgt,

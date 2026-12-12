@@ -209,14 +209,15 @@ class TabSetup extends ConsumerWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              pf('Permissible FSI / FAR', 'fsi', s.fsi),
+              pf('Permissible FSI / FAR', 'permissibleFsi', s.permissibleFsi),
               pf('Premium FSI / FAR', 'premiumFsi', s.premiumFsi),
               InputDecorator(
                 decoration: inputDecoration.copyWith(
                   labelText: 'Total FSI / FAR',
+                  helperText: 'Permissible FSI / FAR + Premium FSI / FAR',
                 ),
                 child: Text(
-                  '${fL(s.totalFsi, d: 2)} = ${fL(s.fsi, d: 2)} + ${fL(s.premiumFsi, d: 2)}',
+                  '${fL(s.totalFsi, d: 2)} = ${fL(s.permissibleFsi, d: 2)} + ${fL(s.premiumFsi, d: 2)}',
                   style: const TextStyle(fontSize: 13),
                 ),
               ),

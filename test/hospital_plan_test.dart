@@ -93,6 +93,67 @@ void main() {
       },
     );
 
+    test('deselecting a type-specific equipment item reduces med total', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(planProvider.notifier);
+
+      // Pick the first catalog row from the default multi-specialty type
+      final state = container.read(planProvider);
+      final catalog = PD.equipmentForType(state.hospitalType, state.eq);
+      final firstRow = catalog.firstWhere((r) => r.length > 5);
+      final key = '${firstRow[0]}|${firstRow[1]}|${firstRow[5]}';
+
+      final before = container.read(planResultProvider).med;
+      expect(before, greaterThan(0));
+
+      notifier.toggleEquipment(key);
+      final after = container.read(planResultProvider).med;
+      expect(after, lessThan(before));
+      expect(
+        container.read(planProvider).deselectedEquipment.contains(key),
+        isTrue,
+      );
+
+      // Re-selecting restores the original total
+      notifier.toggleEquipment(key);
+      expect(container.read(planResultProvider).med, closeTo(before, 1e-8));
+      expect(
+        container.read(planProvider).deselectedEquipment.contains(key),
+        isFalse,
+      );
+    });
+
+    test('deselecting all items in a service section zeroes its contribution', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(planProvider.notifier);
+
+      final state = container.read(planProvider);
+      final catalog = PD.equipmentForType(state.hospitalType, state.eq);
+      final activeRows = catalog.where((r) => r.length > 5).toList();
+
+      for (final row in activeRows) {
+        notifier.toggleEquipment('${row[0]}|${row[1]}|${row[5]}');
+      }
+
+      final result = container.read(planResultProvider);
+      expect(result.total.isFinite, isTrue);
+      // Every deselected catalog row must contribute 0 cost in eqAll
+      final deselected = container.read(planProvider).deselectedEquipment;
+      for (final row in result.eqAll) {
+        if (row.length < 6) continue;
+        final rowKey = '${row[0]}|${row[1]}|${row[5]}';
+        if (deselected.contains(rowKey)) {
+          expect(
+            M.valueOf(row[4]),
+            0.0,
+            reason: 'Deselected row $rowKey must have 0 cost',
+          );
+        }
+      }
+    });
+
     test('legacy staff rows without a bed-scaling flag still calculate', () {
       final model = M(
         PlanState(

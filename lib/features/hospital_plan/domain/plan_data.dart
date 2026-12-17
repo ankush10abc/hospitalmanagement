@@ -25,14 +25,17 @@ class PD {
   ];
 
   // Room: [category, bed share, rate ₹/day]
+  // Bed shares from Surat Excel Beds Distribution sheet
+  // "Breakup - non GDCR census bed" — % of non-GDCR census beds
+  // ICU 23%, HDU 4%, NICU 3%, General Ward 21%, Twin Sharing 28%, Single 19%, VIP 2%
   static const room = [
-    ['ICU', 0.23, 4500.0],
-    ['HDU', 0.04, 3500.0],
-    ['NICU', 0.03, 4500.0],
-    ['General Ward', 0.21, 800.0],
+    ['ICU',          0.23, 4500.0],
+    ['HDU',          0.04, 3500.0],
+    ['NICU',         0.03, 4500.0],
+    ['General Ward', 0.21,  800.0],
     ['Twin Sharing', 0.28, 1800.0],
-    ['Single Room', 0.19, 2500.0],
-    ['VIP / Suite', 0.02, 3800.0],
+    ['Single Room',  0.19, 2500.0],
+    ['VIP / Suite',  0.02, 3800.0],
   ];
 
   // Diag: [test, opd share, ipd share, rate ipd ₹, rate opd ₹]
@@ -1104,16 +1107,92 @@ class PD {
     80.81606460136095,
   ];
 
+  // ── Surat Excel: Beds Distribution sheet exact values ──────────────────────
+  // Source row: 'Census Beds' → 0.78 of total (93.6 / 120)
   static const censusBedShare = 0.78;
+  // Source row: 'GDCR Beds' → 0.10 of census (9.36 / 93.6)
   static const gdcrBedShare = 0.10;
+  // Source row: "ICU's" → 0.23 of non-GDCR census (19.3752 / 84.24)
   static const nonGdcrIcuShare = 0.23;
+
+  // Census bed mix — % of non-GDCR census beds (84.24 at 120 beds)
+  // Source: "Breakup - non GDCR census bed" section
+  // [label, % of non-GDCR census, beds @120]
+  static const censusBedMix = <List<dynamic>>[
+    ["ICU's",        0.23],  // 19.3752
+    ['HDU',           0.04],  //  3.3696
+    ['NICU',          0.03],  //  2.5272
+    ['General Ward',  0.21],  // 17.6904
+    ['Twin Sharing',  0.28],  // 23.5872
+    ['Single Rooms',  0.19],  // 16.0056
+    ['BMT Rooms',     0.00],  //  0.0000
+    ['VIP / Suite',   0.02],  //  1.6848
+  ];
+
+  // ICU sub-breakdown — % of total ICU beds (19.3752 at 120 beds)
+  // Source: "ICU Breakup" section
+  static const icuSubMix = <List<dynamic>>[
+    ['MICU',           0.40],  //  7.7501
+    ['SICU',           0.43],  //  8.3313
+    ['PICU',           0.12],  //  2.3250
+    ['Transplant ICU', 0.05],  //  0.9688
+    ['Burn ICU',       0.00],  //  0.0000
+  ];
+
+  // Non-census bed mix — % of non-census beds (26.4 at 120 beds)
+  // Source: "Breakup Non Census beds- available beds" section
   static const nonCensusBedMix = <List<dynamic>>[
-    ['Day care beds (surgery and other procedures)', 0.20],
-    ['Chemotherapy beds', 0.12],
-    ['Dialysis beds', 0.10],
-    ['ER / trauma triage beds', 0.16],
-    ['Recovery beds (OT, cath lab, endoscopy)', 0.34],
-    ['Labour / delivery beds', 0.08],
+    ['Day care beds (surgery and other procedures)', 0.20],  //  5.28
+    ['Chemotherapy beds',                            0.12],  //  3.168
+    ['Dialysis beds',                                0.10],  //  2.64
+    ['ER / Trauma triage beds',                      0.16],  //  4.224
+    ['Recovery beds (OT, Cath Lab, Endoscopy)',       0.34],  //  8.976
+    ['Labour / Delivery (LDR)',                      0.08],  //  2.112
+  ];
+
+  // ── Surat Excel: Volume sheet — OPD daily volumes at 120 beds (full capacity)
+  // Source: col D "Current Year" = full-capacity daily patients/day
+  // Total = 145.86075 patients/day at 120 beds
+  // Format: [% share, no., specialty name, patients/day @120 beds full capacity]
+  static const suratOpdVolume = <List<dynamic>>[
+    [0.06,  1,  'Cardiology',             8.751645],
+    [0.02,  2,  'CVTS',                   2.917215],
+    [0.07,  3,  'Medical Oncology',       10.210252500000001],
+    [0.03,  4,  'Surgical Oncology',      4.3758225],
+    [0.05,  5,  'Neurology',              7.2930375000000005],
+    [0.02,  6,  'Neurosurgery',           2.917215],
+    [0.06,  7,  'Gastroenterology',       8.751645],
+    [0.04,  8,  'Orthopedic',             5.83443],
+    [0.00,  9,  'Transplant',             0.0],
+    [0.06, 10,  'Urology',                8.751645],
+    [0.05, 11,  'Nephrology',             7.2930375000000005],
+    [0.03, 12,  'Pediatric Medicine',     4.3758225],
+    [0.02, 13,  'Pediatric Surgery',      2.917215],
+    [0.07, 14,  'Gynecology',             10.210252500000001],
+    [0.04, 15,  'Obstetrics',             5.83443],
+    [0.03, 16,  'Reconstructive Surgery', 4.3758225],
+    [0.07, 17,  'Endocrinology',          10.210252500000001],
+    [0.03, 18,  'Dental',                 4.3758225],
+    [0.07, 19,  'General Medicine',       10.210252500000001],
+    [0.03, 20,  'Dermatology',            4.3758225],
+    [0.03, 21,  'Pulmonary Medicine',     4.3758225],
+    [0.05, 22,  'General Surgery',        7.2930375000000005],
+    [0.03, 23,  'ENT',                    4.3758225],
+    [0.03, 24,  'Ophthalmology',          4.3758225],
+    [0.01, 25,  'Psychiatry',             1.4586075],
+    [0.00, 26,  'Rehabilitation',         0.0],
+  ];
+
+  // ── Surat Excel: Volume sheet — Daily diagnostics (Year-1 / 2030 values)
+  // Source: rows under "Daily diagnostics" header
+  // Format: [no., diagnostic name, year-1 daily volume @120 beds, YOY growth]
+  static const suratDiagVolume = <List<dynamic>>[
+    [1, 'MRI',        4.6017316296,        0.04],
+    [2, 'CT Scan',    4.6017316296,        0.05],
+    [3, 'X-Ray',      7.869012429599999,   0.05],
+    [4, 'Ultrasound', 12.483906533279999,  0.05],
+    [5, 'PET',        0.0,                 0.05],
+    [6, 'SPECT',      0.0,                 0.05],
   ];
 
   static const workbookConstructionRates = <List<dynamic>>[

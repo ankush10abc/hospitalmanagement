@@ -6,6 +6,7 @@ import '../domain/plan_engine.dart';
 import '../domain/plan_state.dart';
 import 'dpr_report_tab.dart';
 import 'plan_widgets.dart';
+import 'tabs/tab_beds_volume.dart';
 import 'tabs/tab_pl.dart';
 import 'tabs/tab_project_cost.dart';
 import 'tabs/tab_revenue.dart';
@@ -27,6 +28,7 @@ class _CreateHospitalPlanPageState extends ConsumerState<CreateHospitalPlanPage>
 
   static const _tabs = [
     'Setup',
+    'Beds & Volume',
     'Revenue drivers',
     'Staff & equipment',
     'Project cost',
@@ -149,6 +151,7 @@ class _CreateHospitalPlanPageState extends ConsumerState<CreateHospitalPlanPage>
           controller: _tabController,
           children: [
             const TabSetup(),
+            const TabBedsVolume(),
             const TabRevenue(),
             const TabStaffEquip(),
             const TabProjectCost(),

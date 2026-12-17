@@ -662,18 +662,14 @@ class _AdvancedEquipmentWidget extends ConsumerWidget {
       svcEquipMap['Other (from active services)'] = uncoveredItems;
     }
 
-    // Compute totals
+    // Compute totals — use engine med so the summary bar always matches P&L
+    final engineMed = ref.watch(planResultProvider).med;
     int totalItems = 0;
     int selectedCount = 0;
-    double totalLakh = 0;
     for (final items in svcEquipMap.values) {
       for (final row in items) {
         totalItems++;
-        final key = _eqKey(row);
-        if (!deselected.contains(key)) {
-          selectedCount++;
-          totalLakh += M.valueOf(row[2]) * M.valueOf(row[4]);
-        }
+        if (!deselected.contains(_eqKey(row))) selectedCount++;
       }
     }
 
@@ -703,7 +699,7 @@ class _AdvancedEquipmentWidget extends ConsumerWidget {
                 ),
               ),
               Text(
-                '₹${totalLakh.toStringAsFixed(2)} L',
+                '₹${engineMed.toStringAsFixed(2)} L',
                 style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,

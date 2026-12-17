@@ -186,6 +186,9 @@ class M {
       s.eq,
       specialty: s.specialty,
     );
+    // Key format must match _ServiceEquipmentSection.eqKey: "dept|item|group"
+    String catKey(List<dynamic> r) =>
+        '${r[0]}|${r[1]}|${r.length > 5 ? r[5] : "general"}';
     final cat = catalog.map((r) {
       final basis = r[3] as String;
       final factor = _n(r[4]);
@@ -198,7 +201,9 @@ class M {
           : basis == 'scale'
           ? factor * b / 120
           : factor * otTot;
-      return [r[0], r[1], qty, _n(r[2]), qty * _n(r[2])];
+      final cost =
+          s.deselectedEquipment.contains(catKey(r)) ? 0.0 : qty * _n(r[2]);
+      return [r[0], r[1], qty, _n(r[2]), cost];
     }).toList();
 
     final adv = <List<dynamic>>[];
@@ -206,7 +211,10 @@ class M {
       final selection = PD.advancedEquipment[index];
       if (!serviceSelected(selection[0])) continue;
       final price = _n(s.ad[index][1]);
-      adv.add([selection[1], s.ad[index][0], 1.0, price, price]);
+      // Advanced equipment key: "dept|label|serviceKey"
+      final advKey = '${selection[1]}|${s.ad[index][0]}|${selection[0]}';
+      final cost = s.deselectedEquipment.contains(advKey) ? 0.0 : price;
+      adv.add([selection[1], s.ad[index][0], 1.0, price, cost]);
     }
 
     // Admin-added advanced equipment is included as a custom selected item.

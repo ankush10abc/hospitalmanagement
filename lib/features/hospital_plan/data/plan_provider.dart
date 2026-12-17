@@ -126,6 +126,19 @@ class PlanNotifier extends StateNotifier<PlanState> {
         state.copyWith(specialty: specialty, selectedServices: {}),
       );
 
+  void toggleEquipment(String key) {
+    final current = Set<String>.from(state.deselectedEquipment);
+    if (current.contains(key)) {
+      current.remove(key);
+    } else {
+      current.add(key);
+    }
+    state = state.copyWith(deselectedEquipment: current);
+  }
+
+  void setSelectedServices(Set<String> services) =>
+      state = state.copyWith(selectedServices: services);
+
   void toggleService(String serviceName) {
     final current = Set<String>.from(state.selectedServices);
     if (current.contains(serviceName)) {

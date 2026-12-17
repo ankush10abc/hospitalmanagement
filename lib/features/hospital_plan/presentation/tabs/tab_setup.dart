@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/plan_provider.dart';
-import '../../domain/hospital_type_equipment.dart';
 import '../../domain/plan_data.dart';
 import '../../domain/plan_engine.dart';
 import '../plan_widgets.dart';
@@ -547,23 +546,13 @@ class _ServicesWidgetState extends ConsumerState<_ServicesWidget> {
             ),
             if (selected.isNotEmpty)
               TextButton(
-                onPressed: () {
-                  for (final item in allItems) {
-                    if (selected.contains(item.name)) {
-                      n.toggleService(item.name);
-                    }
-                  }
-                },
+                onPressed: () => n.setSelectedServices({}),
                 child: const Text('Clear all', style: TextStyle(fontSize: 11)),
               ),
             TextButton(
-              onPressed: () {
-                for (final item in allItems) {
-                  if (!selected.contains(item.name)) {
-                    n.toggleService(item.name);
-                  }
-                }
-              },
+              onPressed: () => n.setSelectedServices(
+                allItems.map((i) => i.name).toSet(),
+              ),
               child: const Text('Select all', style: TextStyle(fontSize: 11)),
             ),
           ],
@@ -580,32 +569,35 @@ class _ServicesWidgetState extends ConsumerState<_ServicesWidget> {
           children: items.map((item) {
             final isSelected = selected.contains(item.name);
             return FilterChip(
-              label: Text(item.name, style: const TextStyle(fontSize: 11)),
+              label: Text(
+                item.name,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isSelected
+                      ? const Color(0xFF1565C0)
+                      : const Color(0xFF37474F),
+                ),
+              ),
               selected: isSelected,
               onSelected: (_) => n.toggleService(item.name),
               backgroundColor: Colors.white,
               selectedColor: const Color(0xFFE3F2FD),
               checkmarkColor: const Color(0xFF1565C0),
+              showCheckmark: true,
               side: BorderSide(
                 color: isSelected
                     ? const Color(0xFF1565C0)
-                    : const Color(0xFFDBE4E7),
+                    : item.required
+                        ? const Color(0xFFB45309)
+                        : const Color(0xFFDBE4E7),
               ),
-              avatar: isSelected
-                  ? const Icon(Icons.check_circle, size: 14,
-                      color: Color(0xFF1565C0))
-                  : Icon(Icons.add_circle_outline, size: 14,
-                      color: item.required
-                          ? const Color(0xFFB45309)
-                          : const Color(0xFF90A4AE)),
-              showCheckmark: false,
               tooltip: item.required ? 'Recommended for this type' : 'Optional',
             );
           }).toList(),
         ),
         const SizedBox(height: 4),
         const Text(
-          '🟠 Recommended for this hospital type   ⚪ Optional add-on',
+          '🔵 Selected   🟠 Recommended (orange border)   ⚪ Optional',
           style: TextStyle(fontSize: 10, color: Color(0xFF90A4AE)),
         ),
       ],
@@ -613,136 +605,136 @@ class _ServicesWidgetState extends ConsumerState<_ServicesWidget> {
   }
 }
 
-class _AdvancedEquipmentWidget extends ConsumerStatefulWidget {
+class _AdvancedEquipmentWidget extends ConsumerWidget {
   const _AdvancedEquipmentWidget();
 
-  @override
-  ConsumerState<_AdvancedEquipmentWidget> createState() =>
-      _AdvancedEquipmentWidgetState();
-}
-
-class _AdvancedEquipmentWidgetState
-    extends ConsumerState<_AdvancedEquipmentWidget> {
-  String _query = '';
+  static String _eqKey(List<dynamic> row) =>
+      '${row[0]}|${row[1]}|${row[5]}';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(planProvider);
     final n = ref.read(planProvider.notifier);
-    final query = _query.trim().toLowerCase();
 
-    // Filter raw equipment (s.eq has group tag at index 5) by selected services
+    if (s.selectedServices.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Text(
+          'Select services above to see the corresponding medical equipment.',
+          style: TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
+        ),
+      );
+    }
+
     final activeGroups = s.activeEquipmentGroups;
-    final hasSelections = s.selectedServices.isNotEmpty;
-    final filteredEq = hasSelections
-        ? s.eq.where((row) {
-            if (row.length < 6) return false;
-            return activeGroups.contains(row[5].toString());
-          }).toList()
-        : <List<dynamic>>[];
-    final equipment = query.isEmpty
-        ? filteredEq
-        : filteredEq.where((row) =>
-            row[0].toString().toLowerCase().contains(query) ||
-            row[1].toString().toLowerCase().contains(query)).toList();
+    final deselected = s.deselectedEquipment;
 
-    // Advanced priced equipment checkboxes
-    final options = PD.advancedEquipment.asMap().entries.where((entry) {
-      final item = s.ad[entry.key][0].toString();
-      return query.isEmpty ||
-          item.toLowerCase().contains(query) ||
-          entry.value[0].toString().toLowerCase().contains(query);
-    });
-
-    // Type-specific recommendations
-    final recommendations = equipmentRecommendationsForType(
+    // Build service → equipment map (only services that have equipment)
+    final allServices = PD.serviceItemsForType(
       s.hospitalType,
       specialty: s.specialty,
-    ).where((item) =>
-        query.isEmpty ||
-        item.name.toLowerCase().contains(query) ||
-        (item.specification?.toLowerCase().contains(query) ?? false) ||
-        (item.license?.toLowerCase().contains(query) ?? false)).toList();
+    ).where((svc) => s.selectedServices.contains(svc.name)).toList();
+
+    // Group equipment by service
+    final Map<String, List<List<dynamic>>> svcEquipMap = {};
+    for (final svc in allServices) {
+      final tags = PD.serviceEquipmentGroups[svc.name] ?? [];
+      if (tags.isEmpty) continue;
+      final items = s.eq.where((row) {
+        if (row.length < 6) return false;
+        return tags.contains(row[5].toString());
+      }).toList();
+      if (items.isNotEmpty) svcEquipMap[svc.name] = items;
+    }
+
+    // Also collect equipment from active groups not covered by named services
+    final coveredGroups = <String>{};
+    for (final tags in svcEquipMap.keys
+        .map((s) => PD.serviceEquipmentGroups[s] ?? <String>[])) {
+      coveredGroups.addAll(tags);
+    }
+    final uncoveredItems = s.eq.where((row) {
+      if (row.length < 6) return false;
+      final g = row[5].toString();
+      return activeGroups.contains(g) && !coveredGroups.contains(g);
+    }).toList();
+    if (uncoveredItems.isNotEmpty) {
+      svcEquipMap['Other (from active services)'] = uncoveredItems;
+    }
+
+    // Compute totals
+    int totalItems = 0;
+    int selectedCount = 0;
+    double totalLakh = 0;
+    for (final items in svcEquipMap.values) {
+      for (final row in items) {
+        totalItems++;
+        final key = _eqKey(row);
+        if (!deselected.contains(key)) {
+          selectedCount++;
+          totalLakh += M.valueOf(row[2]) * M.valueOf(row[4]);
+        }
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          key: const ValueKey('equipment-search-field'),
-          decoration: const InputDecoration(
-            isDense: true,
-            prefixIcon: Icon(Icons.search),
-            hintText: 'Search equipment by name or department',
-            border: OutlineInputBorder(),
+        // ── Summary bar ──────────────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8F5E9),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFA5D6A7)),
           ),
-          onChanged: (value) => setState(() => _query = value),
-        ),
-        const SizedBox(height: 6),
-
-        // ── Medical equipment from Surat xlsx filtered by selected services ──
-        if (!hasSelections)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              'Select services above to see the corresponding medical equipment from the workbook.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
-            ),
-          )
-        else ...[
-          Text(
-            '${s.hospitalType == 'single' ? '${PD.hospitalTypeName(s.hospitalType)} · ${PD.singleSpecialtyName(s.specialty)}' : PD.hospitalTypeName(s.hospitalType)}'  
-            ' · ${equipment.length} equipment items for ${s.selectedServices.length} selected services',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF5D7078)),
-          ),
-          const SizedBox(height: 4),
-          if (equipment.isEmpty && query.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('No equipment matches this search.'),
-            ),
-          ...equipment.take(50).map((row) => Material(
-            color: Colors.white,
-            child: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Container(
-                width: 6,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1565C0),
-                  borderRadius: BorderRadius.circular(3),
+          child: Row(
+            children: [
+              const Icon(Icons.medical_services,
+                  size: 16, color: Color(0xFF2E7D32)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '$selectedCount of $totalItems equipment items selected',
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF2E7D32)),
                 ),
               ),
-              title: Text(row[1].toString(),
-                  style: const TextStyle(fontSize: 12)),
-              subtitle: Text(row[0].toString(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078))),
-              trailing: Text(
-                'Qty: ${M.valueOf(row[4]).toStringAsFixed(0)}  ·  ₹${M.valueOf(row[2]).toStringAsFixed(2)}L',
-                style: const TextStyle(fontSize: 11),
+              Text(
+                '₹${totalLakh.toStringAsFixed(2)} L',
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1B5E20)),
               ),
-            ),
-          )),
-          if (equipment.length > 50)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                'Showing 50 of ${equipment.length}. Refine search to narrow.',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
 
-        const Divider(height: 16),
-        // ── Advanced priced equipment (MRI, CT, Cath Lab etc.) ────────────
-        const Text('Advanced / high-value equipment',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        // ── Service sections ─────────────────────────────────────────────
+        ...svcEquipMap.entries.map((entry) => _ServiceEquipmentSection(
+              serviceName: entry.key,
+              items: entry.value,
+              deselected: deselected,
+              onToggle: n.toggleEquipment,
+            )),
+
+        const Divider(height: 20),
+        // ── Advanced high-value equipment ────────────────────────────────
+        const Text(
+          'Advanced / high-value equipment',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 4),
-        ...options.map((entry) {
+        ...PD.advancedEquipment.asMap().entries.map((entry) {
           final index = entry.key;
-          final key = entry.value[0];
-          final department = entry.value[1];
+          final key = entry.value[0] as String;
+          final dept = entry.value[1] as String;
           final label = s.ad[index][0].toString();
+          final price = M.valueOf(s.ad[index][1]);
           final restriction = PD.serviceRestriction(
             key,
             hospitalType: s.hospitalType,
@@ -751,18 +743,18 @@ class _AdvancedEquipmentWidgetState
           );
           final allowed = restriction == null;
           return Opacity(
-            opacity: allowed ? 1.0 : 0.55,
+            opacity: allowed ? 1.0 : 0.5,
             child: CheckboxListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               value: allowed && (s.sel[key] ?? false),
-              onChanged: allowed
-                  ? (value) => n.setService(key, value ?? false)
-                  : null,
-              title: Text(label, style: const TextStyle(fontSize: 13)),
+              onChanged:
+                  allowed ? (v) => n.setService(key, v ?? false) : null,
+              title: Text(label,
+                  style: const TextStyle(fontSize: 12)),
               subtitle: Text(
                 allowed
-                    ? '$department · ₹${M.valueOf(s.ad[index][1]).toStringAsFixed(2)} lakh'
+                    ? '$dept · ₹${price.toStringAsFixed(2)} L'
                     : restriction,
                 style: TextStyle(
                   fontSize: 11,
@@ -774,58 +766,217 @@ class _AdvancedEquipmentWidgetState
             ),
           );
         }),
-
-        const Divider(height: 16),
-        // ── Type-specific equipment recommendations ───────────────────────
-        const Text('Type-specific equipment recommendations',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 4),
-          child: Text(
-            'Required and optional items for this hospital type. '
-            'CAPEX includes only items with rates in the priced schedule above.',
-            style: TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
-          ),
-        ),
-        if (recommendations.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No equipment recommendations match this search.'),
-          ),
-        ...recommendations.take(40).map((item) => ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            item.required ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: 16,
-            color: item.required
-                ? const Color(0xFF1A7F4B)
-                : const Color(0xFF90A4AE),
-          ),
-          title: Text(item.name, style: const TextStyle(fontSize: 12)),
-          subtitle: Text(
-            [
-              item.required ? 'Required' : 'Optional',
-              if (item.specification != null) item.specification!,
-              if (item.license != null) '${item.license} licence',
-            ].join(' · '),
-            style: TextStyle(
-              fontSize: 11,
-              color: item.required
-                  ? const Color(0xFF1A7F4B)
-                  : const Color(0xFF90A4AE),
-            ),
-          ),
-        )),
-        if (recommendations.length > 40)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              'Showing 40 of ${recommendations.length}.',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF5D7078)),
-            ),
-          ),
       ],
+    );
+  }
+}
+
+class _ServiceEquipmentSection extends StatefulWidget {
+  const _ServiceEquipmentSection({
+    required this.serviceName,
+    required this.items,
+    required this.deselected,
+    required this.onToggle,
+  });
+
+  final String serviceName;
+  final List<List<dynamic>> items;
+  final Set<String> deselected;
+  final void Function(String key) onToggle;
+
+  static String eqKey(List<dynamic> row) => '${row[0]}|${row[1]}|${row[5]}';
+
+  @override
+  State<_ServiceEquipmentSection> createState() =>
+      _ServiceEquipmentSectionState();
+}
+
+class _ServiceEquipmentSectionState extends State<_ServiceEquipmentSection> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    final deselected = widget.deselected;
+
+    int selCount = 0;
+    double subtotal = 0;
+    for (final row in items) {
+      final key = _ServiceEquipmentSection.eqKey(row);
+      if (!deselected.contains(key)) {
+        selCount++;
+        subtotal += M.valueOf(row[2]) * M.valueOf(row[4]);
+      }
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFDBE4E7)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          // Header row
+          InkWell(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F4F8),
+                borderRadius: _expanded
+                    ? const BorderRadius.vertical(top: Radius.circular(8))
+                    : BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                    size: 18,
+                    color: const Color(0xFF5D7078),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      widget.serviceName,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    '$selCount/${items.length}',
+                    style: const TextStyle(
+                        fontSize: 11, color: Color(0xFF5D7078)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '₹${subtotal.toStringAsFixed(2)} L',
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1565C0)),
+                  ),
+                  const SizedBox(width: 8),
+                  // Select all / none for this section
+                  GestureDetector(
+                    onTap: () {
+                      final allSelected =
+                          items.every((r) => !deselected.contains(
+                              _ServiceEquipmentSection.eqKey(r)));
+                      for (final row in items) {
+                        final key = _ServiceEquipmentSection.eqKey(row);
+                        final isDesel = deselected.contains(key);
+                        if (allSelected && !isDesel) widget.onToggle(key);
+                        if (!allSelected && isDesel) widget.onToggle(key);
+                      }
+                    },
+                    child: Text(
+                      items.every((r) => !deselected
+                              .contains(_ServiceEquipmentSection.eqKey(r)))
+                          ? 'None'
+                          : 'All',
+                      style: const TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF1565C0),
+                          decoration: TextDecoration.underline),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Equipment rows
+          if (_expanded)
+            ...items.map((row) {
+              final key = _ServiceEquipmentSection.eqKey(row);
+              final isSelected = !deselected.contains(key);
+              final price = M.valueOf(row[2]);
+              final qty = M.valueOf(row[4]);
+              return InkWell(
+                onTap: () => widget.onToggle(key),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? Colors.white
+                        : const Color(0xFFFAFAFA),
+                    border: const Border(
+                        top: BorderSide(color: Color(0xFFF0F4F8))),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: Checkbox(
+                          value: isSelected,
+                          onChanged: (_) => widget.onToggle(key),
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          activeColor: const Color(0xFF1565C0),
+                          side: const BorderSide(
+                              color: Color(0xFFB0BEC5)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              row[1].toString(),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isSelected
+                                    ? const Color(0xFF1A2B3C)
+                                    : const Color(0xFF90A4AE),
+                                decoration: isSelected
+                                    ? null
+                                    : TextDecoration.lineThrough,
+                              ),
+                            ),
+                            Text(
+                              row[0].toString(),
+                              style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Color(0xFF90A4AE)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Qty: ${qty.toStringAsFixed(qty % 1 == 0 ? 0 : 1)}',
+                            style: const TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFF5D7078)),
+                          ),
+                          Text(
+                            '₹${(price * qty).toStringAsFixed(2)} L',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? const Color(0xFF1565C0)
+                                  : const Color(0xFFB0BEC5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
     );
   }
 }

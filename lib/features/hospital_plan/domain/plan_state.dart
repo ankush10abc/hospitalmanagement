@@ -79,6 +79,7 @@ class PlanState {
     List<double>? util,
     Map<String, bool>? sel,
     Set<String>? selectedServices,
+    Set<String>? deselectedEquipment,
     List<List<dynamic>>? opd,
     List<List<dynamic>>? room,
     List<List<dynamic>>? diag,
@@ -104,6 +105,7 @@ class PlanState {
          'harmonic': false,
        },
        selectedServices = selectedServices ?? const {},
+       deselectedEquipment = deselectedEquipment ?? const {},
        opd = opd ?? PD.opd.map((r) => List<dynamic>.from(r)).toList(),
        room = room ?? PD.room.map((r) => List<dynamic>.from(r)).toList(),
        diag = diag ?? PD.diag.map((r) => List<dynamic>.from(r)).toList(),
@@ -135,6 +137,8 @@ class PlanState {
   /// Services the user has toggled ON for this hospital plan.
   /// Empty by default — nothing is pre-selected.
   final Set<String> selectedServices;
+  /// Equipment keys the user has manually unchecked. Key: "dept|item|group".
+  final Set<String> deselectedEquipment;
   final List<List<dynamic>> opd, room, diag, otc, staff, eq, ad, nm, fr,
       lump, pre, ott;
 
@@ -221,6 +225,7 @@ class PlanState {
     'util': util,
     'sel': sel,
     'selectedServices': selectedServices.toList(),
+    'deselectedEquipment': deselectedEquipment.toList(),
     'opd': opd,
     'room': room,
     'diag': diag,
@@ -410,6 +415,9 @@ class PlanState {
       selectedServices: rawSvc is List
           ? rawSvc.map((e) => e.toString()).toSet()
           : defaults.selectedServices,
+      deselectedEquipment: map['deselectedEquipment'] is List
+          ? (map['deselectedEquipment'] as List).map((e) => e.toString()).toSet()
+          : defaults.deselectedEquipment,
       opd: rows('opd', defaults.opd),
       room: rows('room', defaults.room),
       diag: rows('diag', defaults.diag),
@@ -507,6 +515,7 @@ class PlanState {
     List<double>? util,
     Map<String, bool>? sel,
     Set<String>? selectedServices,
+    Set<String>? deselectedEquipment,
     List<List<dynamic>>? opd,
     List<List<dynamic>>? room,
     List<List<dynamic>>? diag,
@@ -597,6 +606,7 @@ class PlanState {
     util: util ?? List<double>.from(this.util),
     sel: sel ?? Map<String, bool>.from(this.sel),
     selectedServices: selectedServices ?? Set<String>.from(this.selectedServices),
+    deselectedEquipment: deselectedEquipment ?? Set<String>.from(this.deselectedEquipment),
     opd: opd ?? this.opd.map((r) => List<dynamic>.from(r)).toList(),
     room: room ?? this.room.map((r) => List<dynamic>.from(r)).toList(),
     diag: diag ?? this.diag.map((r) => List<dynamic>.from(r)).toList(),
